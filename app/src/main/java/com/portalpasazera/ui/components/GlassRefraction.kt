@@ -1,0 +1,53 @@
+﻿package com.portalpasazera.ui.components
+
+import android.graphics.RenderEffect
+import android.graphics.RuntimeShader
+import android.os.Build
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
+
+// Rounded-rectangle SDF lens inspired by QWEA0/Liquid-Glass-Android (MIT).
+// The input is the blurred backdrop layer. Foreground content is drawn separately.
+private const val REFRACTION = """
+uniform shader background;
+uniform float2 extent;
+uniform float2 light;
+half4 main(float2 p) {
+    float2 sz = max(extent, float2(1.0));
+    float radius = min(sz.x, sz.y) * 0.26;
+    float2 q = abs(p - sz * 0.5) - (sz * 0.5 - radius);
+    float d = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - radius;
+    float2 n = normalize(max(q, float2(0.001))) * sign(p - sz * 0.5);
+    float band = clamp(1.0 + d / 12.0, 0.0, 1.0);
+    float bend = 4.0 * band * band;
+    float2 base = p - n * bend;
+    half4 c = background.eval(base);
+    half r = background.eval(base - n * bend * 0.045).r;
+    half b = background.eval(base + n * bend * 0.045).b;
+    float highlight = pow(max(dot(n, light), 0.0), 3.0) *
+        (1.0 - smoothstep(0.0, 2.5, abs(d))) * 0.15;
+    float noise = (fract(sin(dot(p, float2(12.9898,78.233))) * 43758.5453) - 0.5) / 255.0;
+    return half4(clamp(half3(r, c.g, b) + half3(highlight + noise), half3(0.0), half3(1.0)), c.a);
+}
+"""
+
+/** Apply to the backdrop only. The shader is retained for the lifetime of the surface. */
+@Composable
+fun Modifier.refractedGlass(): Modifier {
+    if (Build.VERSION.SDK_INT < 33 || !GlassEffects.canBlur()) return this
+    val shader = remember { runCatching { RuntimeShader(REFRACTION) }.getOrNull() }
+        ?: return this
+    return graphicsLayer {
+        if (size.width > 0 && size.height > 0) {
+            renderEffect = try {
+                shader.setFloatUniform("extent", size.width, size.height)
+                val light = GlassLight.direction
+                shader.setFloatUniform("light", light.first, light.second)
+                RenderEffect.createRuntimeShaderEffect(shader, "background").asComposeRenderEffect()
+            } catch (_: RuntimeException) { null }
+        }
+    }
+}

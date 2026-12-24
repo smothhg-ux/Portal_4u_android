@@ -1,0 +1,1229 @@
+﻿package com.portalpasazera.ui.screens
+
+import com.portalpasazera.data.RailwayClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.portalpasazera.BuildConfig
+import com.portalpasazera.R
+import com.portalpasazera.data.BoardType
+import com.portalpasazera.data.Carrier
+import com.portalpasazera.data.CompanyRules
+import com.portalpasazera.data.DataSourceStatus
+import com.portalpasazera.data.MockData
+import com.portalpasazera.data.ServiceStatus
+import com.portalpasazera.data.Station
+import com.portalpasazera.data.StationBoardEntry
+import com.portalpasazera.data.RarityTier
+import com.portalpasazera.data.SettingsRepository
+import com.portalpasazera.data.TrainCategory
+import com.portalpasazera.data.TrainTitleFormatter
+import com.portalpasazera.data.TrainService
+import com.portalpasazera.data.TrainRarityCatalog
+import com.portalpasazera.ui.AppViewModel
+import com.portalpasazera.ui.BoardPeriod
+import com.portalpasazera.ui.TimeOfDay
+import com.portalpasazera.ui.components.AlertBanner
+import com.portalpasazera.ui.components.DataSourceBadge
+import com.portalpasazera.ui.components.EmptyState
+import com.portalpasazera.ui.components.PlatformBadge
+import com.portalpasazera.ui.components.PortalCard
+import com.portalpasazera.ui.components.portalHaze
+import com.portalpasazera.ui.components.LocalHazeState
+import com.portalpasazera.ui.components.fmt
+import com.portalpasazera.ui.components.RarityBadge
+import com.portalpasazera.ui.components.StatusPill
+import com.portalpasazera.ui.components.StopMapSheet
+import com.portalpasazera.ui.components.TimePair
+import com.portalpasazera.ui.components.TrainCategoryBadge
+import com.portalpasazera.ui.components.tabular
+import com.portalpasazera.ui.theme.PortalMotion
+import com.portalpasazera.ui.theme.PortalTheme
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BoardScreen(
+    viewModel: AppViewModel,
+    settings: SettingsRepository,
+    onTrainClick: (String) -> Unit
+) {
+    val trackingAction = com.portalpasazera.ui.components.rememberTrackingAction(viewModel)
+    val tracked by viewModel.trackedTrips.collectAsStateWithLifecycle()
+    val haptic = LocalHapticFeedback.current
+    val state by viewModel.board.collectAsStateWithLifecycle()
+    val nameFirst by settings.nameFirst.collectAsStateWithLifecycle()
+    val alerts by viewModel.alerts.collectAsStateWithLifecycle()
+    val favoriteStationIds by viewModel.favoriteStationIds.collectAsStateWithLifecycle()
+    val homeStationId by viewModel.homeStationId.collectAsStateWithLifecycle()
+    val isFavorite = state.selectedStation.id in favoriteStationIds
+    val isHome = state.selectedStation.id == homeStationId
+    var showDateDialog by remember { mutableStateOf(false) }
+    var stopMapTrain by remember { mutableStateOf<TrainService?>(null) }
+    val locale = LocalConfiguration.current.locales[0]
+    val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("dd MMM", locale) }
+    val hubStations = remember {
+        listOf(
+            MockData.stationById("waw-c"),
+            MockData.stationById("waw-z"),
+            MockData.stationById("waw-w")
+        )
+    }
+
+    if (showDateDialog) {
+        AlertDialog(
+            onDismissRequest = { showDateDialog = false },
+            confirmButton = {},
+            title = { Text(stringResource(R.string.board_pick_date)) },
+            text = {
+                Column {
+                    listOf(-1L, 0L, 1L).forEach { offset ->
+                        val date = RailwayClock.today().plusDays(offset)
+                        val label = when (offset) {
+                            -1L -> stringResource(R.string.board_date_yesterday)
+                            0L -> stringResource(R.string.board_date_today)
+                            else -> stringResource(R.string.board_date_tomorrow)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.setBoardDate(date)
+                                    showDateDialog = false
+                                }
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(12.dp))
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                date.format(shortDateFormatter),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDateDialog = false }) { Text(stringResource(R.string.common_cancel)) }
+            }
+        )
+    }
+
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = { viewModel.refreshBoard() },
+        modifier = Modifier.fillMaxSize()
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            item {
+                BoardHeader(
+                    station = state.selectedStation,
+                    isFavorite = isFavorite,
+                    isHome = isHome,
+                    lastUpdated = state.lastUpdated,
+                    sourceStatus = state.sourceStatus,
+                    isLoading = state.isLoading,
+                    atStationMode = state.atStationMode,
+                    onToggleFavorite = { viewModel.toggleFavoriteStation(state.selectedStation.id) },
+                    onSetHome = { viewModel.setHomeStation(state.selectedStation.id) },
+                    onToggleAtStation = { viewModel.toggleAtStationMode() },
+                    onRefresh = { viewModel.refreshBoard() }
+                )
+            }
+
+            item {
+                StationSearch(
+                    query = state.query,
+                    onQueryChange = viewModel::onBoardQueryChange,
+                    suggestions = state.suggestions,
+                    onSelect = viewModel::selectStation,
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            }
+
+            item {
+                Spacer(Modifier.height(14.dp))
+                BoardTabs(
+                    selected = state.boardType,
+                    onSelect = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.setBoardType(it) },
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
+            }
+
+            item {
+                Spacer(Modifier.height(10.dp))
+                BoardDateNav(
+                    date = state.selectedDate,
+                    onPrev = { viewModel.shiftBoardDate(-1) },
+                    onNext = { viewModel.shiftBoardDate(1) },
+                    onPick = { showDateDialog = true }
+                )
+            }
+
+            item {
+                Spacer(Modifier.height(6.dp))
+                PeriodAndTimeFilters(
+                    showPeriod = state.isToday,
+                    period = state.period,
+                    onPeriod = viewModel::setBoardPeriod,
+                    timeOfDay = state.timeOfDay,
+                    onTimeOfDay = viewModel::setTimeOfDay,
+                    sortByActual = state.sortByActual,
+                    onSortChange = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.setSortByActual(it) }
+                )
+            }
+
+            item {
+                Spacer(Modifier.height(6.dp))
+                CombinedFilters(
+                    carriers = state.availableCarriers,
+                    selectedCarriers = state.selectedCarrierIds,
+                    onToggleCarrier = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.toggleCarrier(it) },
+                    selectedCategories = state.selectedCategories,
+                    onToggleCategory = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.toggleCategory(it) },
+                    onClearAll = viewModel::clearBoardFilters
+                )
+            }
+
+            if (alerts.isNotEmpty()) {
+                item { Spacer(Modifier.height(12.dp)) }
+                items(alerts.take(2), key = { it.id }) { alert ->
+                    Box(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                        AlertBanner(alert = alert, onDismiss = { viewModel.dismissAlert(alert.id) })
+                    }
+                }
+            }
+
+            if (state.atStationMode && state.boardType == BoardType.DEPARTURES && state.isToday) {
+                val nowTime = RailwayClock.now()
+                val next = state.entries.firstOrNull {
+                    !it.status.isArchive &&
+                        it.status != ServiceStatus.CANCELLED &&
+                        !it.actualTime.isBefore(nowTime)
+                }
+                if (next != null) {
+                    item {
+                        Spacer(Modifier.height(16.dp))
+                        AtStationCard(
+                            entry = next,
+                            onClick = { onTrainClick(next.train.id) },
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (state.boardType == BoardType.DEPARTURES) {
+                            stringResource(R.string.board_tab_departures)
+                        } else {
+                            stringResource(R.string.board_tab_arrivals)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = pluralStringResource(R.plurals.board_trains_count, state.entries.size, state.entries.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+
+            if (state.entries.isEmpty()) {
+                item {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (state.sourceStatus == DataSourceStatus.OFFLINE) {
+                            EmptyState(
+                                title = stringResource(R.string.data_source_offline_title),
+                                message = stringResource(R.string.data_source_offline_message)
+                            )
+                        } else {
+                            EmptyState(
+                                title = stringResource(R.string.board_no_trains_title),
+                                message = stringResource(R.string.board_no_trains_message)
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.board_empty_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 24.dp)
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item {
+                                FilterChip(
+                                    selected = state.period == BoardPeriod.ALL && state.timeOfDay == TimeOfDay.ALL_DAY,
+                                    onClick = { viewModel.showFullDay() },
+                                    label = { Text(stringResource(R.string.board_period_all)) },
+                                    shape = RoundedCornerShape(999.dp)
+                                )
+                            }
+                            items(hubStations, key = { it.id }) { hub ->
+                                FilterChip(
+                                    selected = state.selectedStation.id == hub.id,
+                                    onClick = { viewModel.selectStation(hub) },
+                                    label = { Text(hub.name) },
+                                    shape = RoundedCornerShape(999.dp)
+                                )
+                            }
+                        }
+                        if (BuildConfig.DEBUG && state.diagnostics.isNotBlank()) {
+                            val clipboard = LocalClipboardManager.current
+                            TextButton(
+                                onClick = { clipboard.setText(AnnotatedString(state.diagnostics)) },
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.board_copy_diagnostics))
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+            } else {
+                items(state.entries, key = { it.train.id + it.time.toString() }) { entry ->
+                    Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                        BoardRow(
+                            entry = entry,
+                            nameFirst = nameFirst,
+                            onClick = { onTrainClick(entry.train.id) },
+                            onStopMapClick = { stopMapTrain = entry.train },
+                            tracked = tracked.any { it.id == entry.train.id && it.date == (entry.train.serviceDate ?: RailwayClock.today()) },
+                            onTrack = { trackingAction(entry.train) },
+                            onFavorite = {
+                                // save the route as favorite
+                                viewModel.toggleFavoriteRoute(entry.train.origin, entry.train.destination)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    stopMapTrain?.let { train ->
+        StopMapSheet(train = train, onDismiss = { stopMapTrain = null })
+    }
+}
+
+@Composable
+private fun BoardHeader(
+    station: Station,
+    isFavorite: Boolean,
+    isHome: Boolean,
+    lastUpdated: String,
+    sourceStatus: DataSourceStatus,
+    isLoading: Boolean,
+    atStationMode: Boolean,
+    onToggleFavorite: () -> Unit,
+    onSetHome: () -> Unit,
+    onToggleAtStation: () -> Unit,
+    onRefresh: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = station.name,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (sourceStatus == DataSourceStatus.LIVE) {
+                        Spacer(Modifier.width(6.dp))
+                        DataSourceBadge(status = sourceStatus)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                val firstLoad = isLoading && sourceStatus == DataSourceStatus.NO_SOURCE
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (firstLoad) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(12.dp),
+                            strokeWidth = 1.5.dp
+                        )
+                    } else {
+                        if (sourceStatus != DataSourceStatus.LIVE) {
+                            DataSourceBadge(status = sourceStatus)
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(12.dp),
+                                strokeWidth = 1.5.dp
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                    }
+                    Text(
+                        text = if (firstLoad) "" else when {
+                            sourceStatus == DataSourceStatus.LIVE && lastUpdated.isNotBlank() ->
+                                stringResource(R.string.board_updated_at, lastUpdated)
+                            sourceStatus == DataSourceStatus.CACHE ->
+                                stringResource(R.string.board_cache_hint)
+                            sourceStatus == DataSourceStatus.OFFLINE ->
+                                stringResource(R.string.board_offline_hint)
+                            else -> stringResource(R.string.board_demo_hint)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Row {
+                IconButton(onClick = onRefresh) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.board_refresh_cd))
+                }
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                        contentDescription = stringResource(R.string.board_favorite_station_cd),
+                        tint = if (isFavorite) Color(0xFFFFC857) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ModePill(
+                label = if (isHome) stringResource(R.string.board_home_station) else stringResource(R.string.board_set_home),
+                icon = { Icon(Icons.Rounded.Home, null, modifier = Modifier.size(16.dp)) },
+                selected = isHome,
+                onClick = onSetHome
+            )
+            ModePill(
+                label = if (atStationMode) stringResource(R.string.board_at_station_on) else stringResource(R.string.board_at_station_mode),
+                icon = { Icon(Icons.Rounded.MyLocation, null, modifier = Modifier.size(16.dp)) },
+                selected = atStationMode,
+                onClick = onToggleAtStation
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ModePill(
+    label: String,
+    icon: @Composable () -> Unit,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val bg = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+    val fg = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(999.dp),
+        color = bg,
+        contentColor = fg
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            icon()
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+private fun StationSearch(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    suggestions: List<Station>,
+    onSelect: (Station) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringResource(R.string.board_search_placeholder)) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.board_clear_cd))
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+            )
+        )
+        AnimatedVisibility(visible = suggestions.isNotEmpty()) {
+            PortalCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                    suggestions.forEach { station ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(station) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(station.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    station.city,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoardTabs(
+    selected: BoardType,
+    onSelect: (BoardType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tabs = listOf(
+        BoardType.DEPARTURES to stringResource(R.string.board_tab_departures),
+        BoardType.ARRIVALS to stringResource(R.string.board_tab_arrivals)
+    )
+    val selectedIndex = tabs.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    TabRow(
+        selectedTabIndex = selectedIndex,
+        modifier = modifier.clip(RoundedCornerShape(14.dp)),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        divider = {}
+    ) {
+        tabs.forEachIndexed { index, (type, label) ->
+            Tab(
+                selected = selectedIndex == index,
+                onClick = { onSelect(type) },
+                text = {
+                    Text(
+                        label,
+                        fontWeight = if (selectedIndex == index) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                },
+                selectedContentColor = MaterialTheme.colorScheme.primary,
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun CombinedFilters(
+    carriers: List<Carrier>,
+    selectedCarriers: Set<String>,
+    onToggleCarrier: (String) -> Unit,
+    selectedCategories: Set<TrainCategory>,
+    onToggleCategory: (TrainCategory) -> Unit,
+    onClearAll: () -> Unit
+) {
+    val hasSelection = selectedCarriers.isNotEmpty() || selectedCategories.isNotEmpty()
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        item {
+            PortalFilterChip(
+                label = stringResource(R.string.common_all),
+                selected = !hasSelection,
+                onClick = onClearAll
+            )
+        }
+        items(carriers, key = { "carrier-${it.id}" }) { carrier ->
+            PortalFilterChip(
+                label = CompanyRules.carrierLabel(carrier),
+                selected = carrier.id in selectedCarriers,
+                onClick = { onToggleCarrier(carrier.id) }
+            )
+        }
+        item(key = "filter-divider") {
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(20.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+        }
+        items(TrainCategory.entries, key = { "category-${it.name}" }) { category ->
+            PortalFilterChip(
+                label = category.label,
+                selected = category in selectedCategories,
+                onClick = { onToggleCategory(category) }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AtStationCard(
+    entry: StationBoardEntry,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var now by remember { mutableStateOf(RailwayClock.now()) }
+    LaunchedEffect(entry.train.id, entry.actualTime) {
+        while (true) {
+            now = RailwayClock.now()
+            delay(1000)
+        }
+    }
+    val remaining = Duration.between(now, entry.actualTime).seconds.coerceAtLeast(0)
+    val mins = remaining / 60
+    val secs = remaining % 60
+    val countdown = if (mins >= 60) {
+        stringResource(R.string.duration_hours_minutes, (mins / 60).toInt(), (mins % 60).toInt())
+    } else {
+        String.format("%d:%02d", mins, secs)
+    }
+    val s = PortalTheme.status
+    val accent = when (entry.status) {
+        ServiceStatus.DELAYED -> s.delay
+        ServiceStatus.CANCELLED -> s.cancelled
+        ServiceStatus.BOARDING -> s.boarding
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val changed = if (entry.platformChanged) " " + stringResource(R.string.platform_changed_suffix) else ""
+
+    PortalCard(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        tint = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.board_at_station_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = accent,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                StatusPill(status = entry.status, delayMinutes = entry.delayMinutes)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = countdown,
+                style = MaterialTheme.typography.displaySmall.tabular(),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.board_at_station_until, entry.platform + changed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TrainCategoryBadge(entry.train.category)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.board_train_to, entry.train.number, entry.destinationLabel),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BoardRow(
+    entry: StationBoardEntry,
+    nameFirst: Boolean,
+    onClick: () -> Unit,
+    onStopMapClick: () -> Unit,
+    tracked: Boolean,
+    onTrack: () -> Unit,
+    onFavorite: () -> Unit
+) {
+    val dark = PortalTheme.isDark
+    val textPrimary = if (dark) Color.White else MaterialTheme.colorScheme.onSurface
+    val textSecondary = if (dark) Color(0xFF9AA7B0) else MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = statusAccent(entry.status, entry.delayMinutes)
+    val rarity = TrainRarityCatalog.resolve(entry.train)
+
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onFavorite()
+                false
+            } else false
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = {
+            val color by animateColorAsState(
+                if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                animationSpec = PortalMotion.colorSpec,
+                label = "swipe"
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(color)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.board_save_route),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Rounded.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+            }
+        },
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = true
+    ) {
+        PortalCard(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // ---- left: times ----
+                Column {
+                    AnimatedContent(
+                        targetState = entry.actualTime to entry.delayMinutes,
+                        transitionSpec = {
+                            slideInVertically(tween(180)) { it / 3 } togetherWith
+                                slideOutVertically(tween(180)) { -it / 3 }
+                        },
+                        label = "effectiveTime"
+                    ) { (time, _) ->
+                        Text(
+                            time.fmt(),
+                            style = MaterialTheme.typography.headlineSmall.tabular(),
+                            fontWeight = FontWeight.Bold,
+                            color = accent
+                        )
+                    }
+                    if (entry.time != entry.actualTime) {
+                        Text(
+                            entry.time.fmt(),
+                            style = MaterialTheme.typography.bodySmall.tabular(),
+                            color = textSecondary,
+                            textDecoration = TextDecoration.LineThrough
+                        )
+                    }
+                    if (entry.delayMinutes > 0) {
+                        Text(
+                            stringResource(R.string.delay_plus_min, entry.delayMinutes),
+                            style = MaterialTheme.typography.labelSmall.tabular(),
+                            color = accent
+                        )
+                    }
+                }
+
+                Spacer(Modifier.width(14.dp))
+
+                // ---- center: destination, service line, status ----
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        entry.destinationLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = TrainTitleFormatter.format(entry.train.number, entry.train.name, nameFirst) +
+                                " · " + CompanyRules.carrierLabel(entry.train.carrier),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (rarity != null && (rarity.explicit || rarity.rarity.tier != RarityTier.COMMON)) {
+                            Spacer(Modifier.width(6.dp))
+                            RarityBadge(tier = rarity.rarity.tier)
+                        }
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    StatusPill(
+                        if (entry.delayMinutes > 0 && entry.status == ServiceStatus.ON_TIME)
+                            ServiceStatus.DELAYED else entry.status,
+                        entry.delayMinutes
+                    )
+                    if (entry.delayMinutes > 0 && entry.status != ServiceStatus.CANCELLED) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            entry.train.delayReason?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.delay_reason_unknown),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = textSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(Modifier.width(10.dp))
+
+                // ---- right: platform + route icon ----
+                Column(
+                    modifier = Modifier.width(48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Column(
+                        Modifier.clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 6.dp, vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(stringResource(R.string.platform_short), style = MaterialTheme.typography.labelSmall,
+                            color = textSecondary)
+                        Text(entry.platform.ifBlank { "–" }, style = MaterialTheme.typography.titleLarge.tabular(),
+                            fontWeight = FontWeight.Bold, color = if (entry.platformChanged) accent else textPrimary)
+                    }
+                    IconButton(onClick = onStopMapClick, modifier = Modifier.size(36.dp)) {
+                        Icon(Icons.Rounded.Route, contentDescription = stringResource(R.string.stop_map_title),
+                            tint = textSecondary, modifier = Modifier.size(18.dp))
+                    }
+                    var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(36.dp)) {
+                            Icon(androidx.compose.material.icons.Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.trip_actions), tint = textSecondary)
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(if (tracked) R.string.stop_tracking else R.string.track_trip)) },
+                                onClick = { menuOpen = false; onTrack() }
+                            )
+                        }
+                    }
+
+                }
+            }
+        }
+    }
+}
+
+/** Status accent from the design spec (dark theme hexes). */
+@Composable
+private fun statusAccent(status: ServiceStatus, delayMinutes: Int): Color {
+    val s = PortalTheme.status
+    val dark = PortalTheme.isDark
+    return when {
+        status == ServiceStatus.CANCELLED -> if (dark) Color(0xFFF87171) else s.cancelled
+        status.isArchive -> if (dark) Color(0xFF9AA7B0) else s.muted
+        delayMinutes >= 20 -> if (dark) Color(0xFFF87171) else s.cancelled
+        delayMinutes > 0 -> if (dark) Color(0xFFF59E0B) else s.delay
+        else -> if (dark) Color(0xFF34D399) else s.onTime
+    }
+}
+
+@Composable
+private fun statusLine(entry: StationBoardEntry): String = when {
+    entry.status == ServiceStatus.CANCELLED -> stringResource(R.string.status_cancelled)
+    entry.status.isArchive -> archiveLabel(entry.status, entry.delayMinutes)
+    entry.status == ServiceStatus.BOARDING -> stringResource(R.string.status_boarding)
+    entry.delayMinutes > 0 -> stringResource(R.string.delay_plus_min, entry.delayMinutes) +
+        " · " + (entry.train.delayReason?.takeIf { it.isNotBlank() } ?: stringResource(R.string.delay_reason_unknown))
+    else -> stringResource(R.string.status_on_time)
+}
+
+@Composable
+private fun archiveLabel(status: ServiceStatus, delayMinutes: Int): String = when (status) {
+    ServiceStatus.DEPARTED -> stringResource(R.string.status_departed)
+    ServiceStatus.ARRIVED -> stringResource(R.string.status_arrived)
+    ServiceStatus.DEPARTED_DELAYED -> stringResource(R.string.status_departed_delayed, delayMinutes)
+    ServiceStatus.ARRIVED_DELAYED -> stringResource(R.string.status_arrived_delayed, delayMinutes)
+    else -> stringResource(R.string.status_departed)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BoardDateNav(
+    date: LocalDate,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onPick: () -> Unit
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val formatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, dd MMM", locale) }
+    val today = RailwayClock.today()
+    val isRelative = date == today || date == today.minusDays(1) || date == today.plusDays(1)
+    val label = when (date) {
+        today -> stringResource(R.string.board_date_today)
+        today.minusDays(1) -> stringResource(R.string.board_date_yesterday)
+        today.plusDays(1) -> stringResource(R.string.board_date_tomorrow)
+        else -> date.format(formatter)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onPrev) {
+            Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.board_prev_day_cd))
+        }
+        Surface(
+            onClick = onPick,
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                if (isRelative) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        date.format(formatter),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onNext) {
+            Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.board_next_day_cd))
+        }
+    }
+}
+
+@Composable
+private fun PeriodAndTimeFilters(
+    showPeriod: Boolean,
+    period: BoardPeriod,
+    onPeriod: (BoardPeriod) -> Unit,
+    timeOfDay: TimeOfDay,
+    onTimeOfDay: (TimeOfDay) -> Unit,
+    sortByActual: Boolean,
+    onSortChange: (Boolean) -> Unit
+) {
+    var timeMenuExpanded by remember { mutableStateOf(false) }
+    val timeLabel = if (timeOfDay == TimeOfDay.ALL_DAY) {
+        stringResource(R.string.board_time_all_day)
+    } else {
+        String.format("%02d–%02d", timeOfDay.startHour, timeOfDay.endHour)
+    }
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        item {
+            SortModeSelector(sortByActual = sortByActual, onSelect = onSortChange)
+        }
+        item {
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(20.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+        }
+        if (showPeriod) {
+            items(listOf(BoardPeriod.PAST, BoardPeriod.NOW, BoardPeriod.FUTURE, BoardPeriod.ALL)) { p ->
+                val label = when (p) {
+                    BoardPeriod.PAST -> stringResource(R.string.board_period_past)
+                    BoardPeriod.NOW -> stringResource(R.string.board_period_now)
+                    BoardPeriod.FUTURE -> stringResource(R.string.board_period_future)
+                    BoardPeriod.ALL -> stringResource(R.string.board_period_all)
+                }
+                PortalFilterChip(
+                    label = label,
+                    selected = period == p,
+                    onClick = { onPeriod(p) }
+                )
+            }
+        }
+        item {
+            Box {
+                PortalFilterChip(
+                    label = timeLabel,
+                    selected = timeOfDay != TimeOfDay.ALL_DAY,
+                    onClick = { timeMenuExpanded = true }
+                )
+                DropdownMenu(
+                    expanded = timeMenuExpanded,
+                    onDismissRequest = { timeMenuExpanded = false }
+                ) {
+                    TimeOfDay.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (option == TimeOfDay.ALL_DAY) {
+                                        stringResource(R.string.board_time_all_day)
+                                    } else {
+                                        String.format("%02d:00–%02d:00", option.startHour, option.endHour)
+                                    }
+                                )
+                            },
+                            onClick = {
+                                onTimeOfDay(option)
+                                timeMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PortalFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val borderColor by animateColorAsState(
+        if (selected) scheme.primary.copy(alpha = 0.45f) else scheme.outlineVariant,
+        animationSpec = PortalMotion.fastColorSpec,
+        label = "filterChipBorderColor"
+    )
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        modifier = modifier.clip(RoundedCornerShape(999.dp)).portalHaze(LocalHazeState.current),
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(0.8.dp, borderColor),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Color.Transparent,
+            labelColor = scheme.onSurfaceVariant,
+            selectedContainerColor = scheme.primary.copy(alpha = 0.16f),
+            selectedLabelColor = scheme.onPrimaryContainer
+        )
+    )
+}
+
+@Composable
+private fun SortModeSelector(sortByActual: Boolean, onSelect: (Boolean) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(modifier = Modifier.padding(2.dp)) {
+            SortSegment(
+                label = stringResource(R.string.board_sort_actual),
+                selected = sortByActual,
+                onClick = { onSelect(true) }
+            )
+            SortSegment(
+                label = stringResource(R.string.board_sort_schedule),
+                selected = !sortByActual,
+                onClick = { onSelect(false) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SortSegment(label: String, selected: Boolean, onClick: () -> Unit) {
+    val background by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f) else Color.Transparent,
+        animationSpec = PortalMotion.fastColorSpec,
+        label = "sortSegmentBackground"
+    )
+    val foreground by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = PortalMotion.fastColorSpec,
+        label = "sortSegmentForeground"
+    )
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = foreground
+        )
+    }
+}
+
