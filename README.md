@@ -1,6 +1,6 @@
-# Portal Pasażera (Android prototype)
+# Portal 4u (Android prototype)
 
-A modern native Android application inspired by **Portal Pasażera** (Polish passenger rail portal) — redesigned with a clean, high-contrast UI and a few smart commuter features.
+A modern native Android application inspired by **Portal 4u** (Polish passenger rail portal) — redesigned with a clean, high-contrast UI and a few smart commuter features.
 
 Built with **Kotlin + Jetpack Compose + Material 3**. The project includes realistic mock data so it runs interactively out of the box (no backend required).
 
@@ -136,7 +136,7 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 `.github/workflows/build.yml` builds the debug APK on every push/PR (and manually via **workflow_dispatch**) using JDK 17, Gradle and the Android SDK, then uploads it as a workflow artifact.
 
 ## Notes / next steps for production
-- Replace `MockData`/`TrainRepository` with a real data source (Portal Pasażera / PKP API or GTFS-RT).
+- Replace `MockData`/`TrainRepository` with a real data source (Portal 4u / PKP API or GTFS-RT).
 - Persist favorites with DataStore (repository interface already isolates data access).
 - Add real push notifications (FCM) for tracked trains/platform changes.
 - Add WorkManager refresh for the widget and optional background alerts.

@@ -41,7 +41,13 @@ data class MapSegment(
 object MapTrips {
     private val client = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
 
-    suspend fun fetch(view: MapViewport): List<MapSegment> = withContext(Dispatchers.IO) {
+    suspend fun fetch(view: MapViewport): List<MapSegment> = fetchWindow(view, 1800)
+
+    // At zoom 6 MOTIS omits regional trains. Keep the national snapshot small in time instead.
+    suspend fun radarSnapshot(): List<MapSegment> =
+        fetchWindow(MapViewport(49.0, 24.15, 54.9, 14.1, 8.0), 180)
+
+    private suspend fun fetchWindow(view: MapViewport, seconds: Long): List<MapSegment> = withContext(Dispatchers.IO) {
         // MOTIS can misread subsecond query bounds and return a different service day.
         val now = Instant.ofEpochSecond(Instant.now().epochSecond)
         val url = (BuildConfig.SCHEDULE_API_BASE_URL.trimEnd('/') + "/api/v6/map/trips").toHttpUrl()
@@ -49,8 +55,8 @@ object MapTrips {
             .addQueryParameter("zoom", view.zoom.coerceIn(0.0, 20.0).toString())
             .addQueryParameter("min", "${view.south},${view.east}")
             .addQueryParameter("max", "${view.north},${view.west}")
-            .addQueryParameter("startTime", now.minusSeconds(1800).toString())
-            .addQueryParameter("endTime", now.plusSeconds(1800).toString())
+            .addQueryParameter("startTime", now.minusSeconds(seconds).toString())
+            .addQueryParameter("endTime", now.plusSeconds(seconds).toString())
             .addQueryParameter("precision", "5").build()
         client.newCall(Request.Builder().url(url).header("User-Agent", BuildConfig.SCHEDULE_API_USER_AGENT).build())
             .execute().use { response ->
@@ -82,22 +88,62 @@ object MapTrips {
             }
     }
 
-    suspend fun routeGeometry(id: String): List<List<MapPoint>> = withContext(Dispatchers.IO) {
+    data class RouteProfile(val path: List<MapPoint>, val sections: List<MapSegment>)
+
+    suspend fun routeProfile(train: TrainService): RouteProfile? = withContext(Dispatchers.IO) {
+        val id = train.id
         val url = (BuildConfig.SCHEDULE_API_BASE_URL.trimEnd('/') + "/api/v6/trip").toHttpUrl()
             .newBuilder().addQueryParameter("tripId", id).build()
         client.newCall(Request.Builder().url(url).header("User-Agent", BuildConfig.SCHEDULE_API_USER_AGENT).build())
             .execute().use { response ->
                 check(response.isSuccessful)
                 val legs = org.json.JSONObject(response.body?.string() ?: "{}").optJSONArray("legs")
-                    ?: return@use emptyList()
-                (0 until legs.length()).mapNotNull { index ->
-                    val leg = legs.optJSONObject(index) ?: return@mapNotNull null
-                    if (leg.optString("tripId") != id) return@mapNotNull null
-                    val geometry = leg.optJSONObject("legGeometry") ?: return@mapNotNull null
+                    ?: return@use null
+                (0 until legs.length()).firstNotNullOfOrNull { index ->
+                    val leg = legs.optJSONObject(index) ?: return@firstNotNullOfOrNull null
+                    if (leg.optString("tripId") != id) return@firstNotNullOfOrNull null
+                    val geometry = leg.optJSONObject("legGeometry") ?: return@firstNotNullOfOrNull null
                     val precision = geometry.optInt("precision", 6).coerceIn(0, 7)
-                    decode(geometry.optString("points"), precision).takeIf { it.size >= 2 }
+                    val path = decode(geometry.optString("points"), precision)
+                    if (path.size < 2) return@firstNotNullOfOrNull null
+                    val calls = buildList {
+                        leg.optJSONObject("from")?.let { add(it) }
+                        leg.optJSONArray("intermediateStops")?.let { a ->
+                            for (i in 0 until a.length()) a.optJSONObject(i)?.let { add(it) }
+                        }
+                        leg.optJSONObject("to")?.let { add(it) }
+                    }
+                    val points = calls.map { MapPoint(it.optDouble("lat"), it.optDouble("lon")) }
+                    val cuts = routeCuts(path, points)
+                    val sections = cuts.zipWithNext().mapIndexedNotNull { i, (start, end) ->
+                        val dep = runCatching { Instant.parse(calls[i].optString("departure")) }.getOrNull()
+                        val arr = runCatching { Instant.parse(calls[i+1].optString("arrival")) }.getOrNull()
+                        if (dep == null || arr == null || arr <= dep) null
+                        else MapSegment(train, path.subList(start, end+1), dep, arr)
+                    }
+                    RouteProfile(path, sections.takeIf { it.size == calls.size - 1 }.orEmpty())
                 }
             }
+    }
+
+    // Keep station boundaries in travel order, including when a route doubles back.
+    internal fun routeCuts(path: List<MapPoint>, stops: List<MapPoint>): List<Int> {
+        if (stops.size < 2 || path.size < stops.size) return emptyList()
+        val result = mutableListOf(0)
+        for (i in 1 until stops.lastIndex) {
+            val stop = stops[i]
+            val scale = cos(Math.toRadians(stop.lat))
+            var best = -1
+            var error = 0.008 // Reject a poor match instead of reporting misleading distances.
+            for (j in result.last()+1..path.size-stops.size+i) {
+                val distance = hypot(stop.lat-path[j].lat, scale*(stop.lon-path[j].lon))
+                if (distance < error) { best = j; error = distance }
+                if (best >= 0 && distance > .012) break
+            }
+            if (best < 0) return emptyList()
+            result += best
+        }
+        return result + path.lastIndex
     }
 
     private fun parse(array: JSONArray): List<MapSegment> {

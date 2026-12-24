@@ -47,7 +47,7 @@ private val rim = Color.White.copy(alpha = .1f)
 private fun Panel(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(shape)
-        .background(panel.copy(alpha = .88f)).border(.7.dp, rim, shape).padding(14.dp),
+        .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(panel.copy(alpha=.84f),panel.copy(alpha=.58f)))).border(.7.dp, rim, shape).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
@@ -65,13 +65,18 @@ private fun RowScope.Action(icon: ImageVector, label: Int, active: Boolean = fal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, onDismiss: () -> Unit, onDetails: () -> Unit,
+fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, sections: List<com.portalpasazera.data.MapSegment> = emptyList(), onDismiss: () -> Unit, onDetails: () -> Unit,
                   backdrop: ImageBitmap?, tracked: Boolean, track: () -> Unit, following: Boolean,
-                  follow: (() -> Unit)?) {
+                  follow: (() -> Unit)?, fullRoute: Boolean = false) {
     val context = LocalContext.current
-    val states = remember(train, tick) { computeStopStates(train.stops, train.status, train.serviceDate) }
+    val states = remember(train, tick, sections, fullRoute) {
+        if (fullRoute && sections.size + 1 == train.stops.size && train.status != ServiceStatus.CANCELLED)
+            timelineStates(sections.map { it.departure to it.arrival }, java.time.Instant.ofEpochSecond(tick))
+        else computeStopStates(train.stops, train.status, train.serviceDate)
+    }
     val next = states.indexOfFirst { it == StopState.NEXT || it == StopState.CURRENT }
     val passed = states.count { it == StopState.PASSED }
+    val mint = Color(railInk(train.id).rgb)
     val stations = train.stops
     val haze = remember { HazeState() }
     var y by remember { mutableIntStateOf(0) }
@@ -154,7 +159,7 @@ fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, onDismiss: () ->
                                     val delay = if (train.delayMinutes > 0) stringResource(R.string.delay_plus_min, train.delayMinutes)
                                         else if (train.status == ServiceStatus.ON_TIME) "0" else "—"
                                     val speedText = if (speed == null) "—" else stringResource(R.string.estimated_kmh, speed)
-                                    listOf(R.string.route_country to "—", R.string.train_delay to delay,
+                                    listOf(R.string.train_carrier to operatorCode(train.id), R.string.train_delay to delay,
                                         R.string.route_speed to speedText).forEachIndexed { index, (id, value) ->
                                         if (index > 0) Box(Modifier.size(1.dp, 38.dp).background(rim))
                                         Column(Modifier.weight(if (index == 2) 1.35f else 1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -202,6 +207,7 @@ fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, onDismiss: () ->
                                 Text(stringResource(R.string.map_schedule_estimate), style = MaterialTheme.typography.bodySmall, color = muted)
                             }
                         }
+                        if (sections.isNotEmpty()) item { Panel { SectionChart(sections, tick, mint, fullRoute, stations) } }
                         item { Text(stringResource(R.string.train_route_timeline), Modifier.padding(vertical = 14.dp),
                             style = MaterialTheme.typography.titleLarge) }
                         itemsIndexed(stations) { i, stop ->
@@ -245,6 +251,11 @@ private fun TimelineStop(stop: Stop, state: StopState, first: Boolean, last: Boo
             drawCircle(if (active) mint else muted, (if (past) 3.dp else 5.dp).toPx())
             if (!active && !past) drawCircle(Color(0xff141922), 3.dp.toPx())
         }
+        val planned = if (stop.actualDeparture != null) stop.scheduledDeparture else stop.scheduledArrival
+        val actual = stop.actualDeparture ?: stop.actualArrival
+        val delta = if (planned != null && actual != null)
+            Math.floorMod(java.time.Duration.between(planned, actual).toMinutes().toInt() + 720, 1440) - 720 else 0
+        if (delta > 0) Text("+$delta min", color = Color(0xffffc857), style = MaterialTheme.typography.labelSmall)
         Text(stop.station.name, Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 13.dp),
             color = color, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
     }

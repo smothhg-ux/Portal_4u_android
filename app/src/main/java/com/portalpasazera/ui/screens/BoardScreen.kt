@@ -149,6 +149,7 @@ fun BoardScreen(
     val nameFirst by settings.nameFirst.collectAsStateWithLifecycle()
     val favoriteStationIds by viewModel.favoriteStationIds.collectAsStateWithLifecycle()
     val homeStationId by viewModel.homeStationId.collectAsStateWithLifecycle()
+    val homeStation by viewModel.homeStation.collectAsStateWithLifecycle()
     val isFavorite = state.selectedStation.id in favoriteStationIds
     val isHome = state.selectedStation.id == homeStationId
     var showDateDialog by remember { mutableStateOf(false) }
@@ -210,6 +211,20 @@ fun BoardScreen(
             contentPadding = PaddingValues(bottom = com.portalpasazera.ui.components.Grid.listEnd)
         ) {
             item {
+                val home = homeStation
+                if (home != null && home.id != state.selectedStation.id) {
+                    TextButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            viewModel.selectStation(home)
+                        },
+                        modifier = Modifier.padding(start = 16.dp)
+                    ) {
+                        Icon(Icons.Rounded.Home, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.board_home_station) + " · " + home.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 BoardHeader(
                     station = state.selectedStation,
                     isFavorite = isFavorite,

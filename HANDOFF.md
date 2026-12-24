@@ -1,4 +1,4 @@
-# HANDOFF — Portal Pasażera (Android)
+# HANDOFF — Portal 4u (Android)
 
 Состояние на 20 декабря 2026. Проект собирается в debug APK (JDK 17, Gradle 8.9, Android SDK 35).
 
@@ -87,7 +87,7 @@ Portal_pasazera/
 | `scheduleApiAdapter` | `SCHEDULE_API_ADAPTER` | `gtfs` |
 | `scheduleApiToken` | `SCHEDULE_API_TOKEN` | пусто |
 | `scheduleApiTokenHeader` | `SCHEDULE_API_TOKEN_HEADER` | `Authorization` |
-| `scheduleApiUserAgent` | `SCHEDULE_API_USER_AGENT` | `PortalPasazera/1.2.0 (Android)` |
+| `scheduleApiUserAgent` | `SCHEDULE_API_USER_AGENT` | `Portal4u/1.2.0 (Android)` |
 | `scheduleApiHeaders` | `SCHEDULE_API_HEADERS` | пусто |
 
 Версия: `appVersionName = "1.2.0"`, `appVersionCode = 3` в `app/build.gradle.kts`. Подробности API-контракта: `docs/SCHEDULE_API.md`.

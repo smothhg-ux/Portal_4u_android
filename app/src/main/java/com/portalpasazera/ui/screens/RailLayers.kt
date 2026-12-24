@@ -45,15 +45,24 @@ internal fun direction(point: MapPoint, path: List<MapPoint>): Float {
     return angle
 }
 
-private enum class RailInk(val rgb: Int) {
-    KM(0xff34de94.toInt()), SKM(0xffff565f.toInt()), IC(0xff509aff.toInt()), OTHER(0xfff4f7ff.toInt())
+internal enum class RailInk(val rgb: Int) {
+    KM(0xff34de94.toInt()), SKM(0xffff565f.toInt()), IC(0xff509aff.toInt()),
+    PR(0xffff9955.toInt()), KD(0xffffdb56.toInt()), KS(0xff87dcff.toInt()),
+    LKA(0xffc893ff.toInt()), KW(0xffff87be.toInt()), WKD(0xff4befe9.toInt()),
+    KML(0xffc4ef67.toInt()), RJ(0xfffcb822.toInt()), SKMT(0xfffc7794.toInt()),
+    ARR(0xff23cfec.toInt()), SKPL(0xffe6baff.toInt()), PKA(0xffaebfff.toInt()),
+    OTHER(0xfff4f7ff.toInt())
 }
 
-private fun railInk(id: String) = when (id.substringAfter("_PLK_", "").substringBefore('_')) {
-    "KM" -> RailInk.KM
-    "SKM" -> RailInk.SKM
-    "IC" -> RailInk.IC
-    else -> RailInk.OTHER
+internal fun operatorCode(id: String) = id.substringAfter("_PLK_", "").substringBefore('_').ifBlank { "—" }
+internal fun railInk(id: String): RailInk {
+    val code = operatorCode(id)
+    return RailInk.entries.find { it.name == code } ?: when(code) {
+        "POLREGIO" -> RailInk.PR
+        "KMAL" -> RailInk.KML
+        "—" -> RailInk.OTHER
+        else -> RailInk.entries[Math.floorMod(code.hashCode(), RailInk.entries.size - 1)]
+    }
 }
 
 private fun carriage(color: Int, late: Boolean): Bitmap {
@@ -114,6 +123,15 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     } }
+    val fraction = remember { androidx.compose.animation.core.Animatable(0f) }
+    val targets = remember(groups) {
+        val next = java.time.Instant.now().plusSeconds(1)
+        groups.map { g -> if(g.size == 1) g.first().second.estimate(next) else null }
+    }
+    LaunchedEffect(groups) {
+        fraction.snapTo(0f)
+        if(groups.isNotEmpty()) fraction.animateTo(1f, androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing))
+    }
     val area = remember { android.graphics.RectF() }
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clipToBounds()) {
         @Suppress("UNUSED_VARIABLE") val redraw = frame.intValue
@@ -125,7 +143,9 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
         area.set(-14 * unit, -5.83f * unit, 14 * unit, 5.83f * unit)
         groups.forEachIndexed { index, group ->
             val (pt, segment) = group.first()
-            val p = projection.toScreenLocation(LatLng(pt.lat, pt.lon))
+            val target = targets[index] ?: pt
+            val f = fraction.value
+            val p = projection.toScreenLocation(LatLng(pt.lat+(target.lat-pt.lat)*f,pt.lon+(target.lon-pt.lon)*f))
             if (p.x < -r || p.y < -r || p.x > size.width + r || p.y > size.height + r) return@forEachIndexed
             canvas.save()
             canvas.translate(p.x, p.y)

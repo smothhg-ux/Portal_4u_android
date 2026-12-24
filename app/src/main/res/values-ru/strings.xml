@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Portal Pasażera</string>
+    <string name="app_name">Portal 4u</string>
 
     <!-- Navigation -->
     <string name="nav_board">Табло</string>
@@ -180,7 +180,7 @@
     <string name="settings_language_ru">Русский</string>
     <string name="settings_saved_note">Изменения сохраняются автоматически.</string>
     <string name="settings_about">О приложении</string>
-    <string name="settings_about_text">Portal Pasażera - современное табло, планировщик маршрутов и коллекционный гид по польским железным дорогам.</string>
+    <string name="settings_about_text">Portal 4u - современное табло, планировщик маршрутов и коллекционный гид по польским железным дорогам.</string>
     <string name="settings_version">Версия %1$s · сборка %2$d</string>
 
     <!-- Widget -->
@@ -328,6 +328,28 @@
     <string name="widget_updated">Обновлено в %1$s</string>
     <string name="widget_offline">Нет соединения</string>
     <string name="widget_no_home">Выберите домашнюю станцию</string>
+    <string name="radar_title">Rail Radar</string>
+    <string name="light_map">Светлая</string>
+    <string name="full_map">Во весь экран</string>
+    <string name="radar_sample">Польша · активных рейсов PLK в выборке: %1$d</string>
+    <string name="sample_distance">Загруженные участки · ≈ %1$.1f км пройдено / %2$.1f км осталось</string>
+    <string name="plates">Коллекция табличек</string>
+    <string name="plate_info">Реплики и списанные таблички. Укажите свою оценку редкости и подтверждённую цену продажи, если известна.</string>
+    <string name="plate_name">Название / маршрут</string>
+    <string name="route_distance_v2">≈ %1$.1f км пройдено · %2$.1f км осталось</string>
+    <string name="v2_layers">Слои карты, фильтры перевозчиков и полноэкранный режим</string>
+    <string name="v2_radar">Rail Radar с оценкой скорости и данными о задержках</string>
+    <string name="v2_collection">Личная коллекция табличек в сохранённом</string>
+    <string name="v2_empty">Подходящих рейсов нет</string>
+    <string name="v2_satellite">Спутник</string>
+    <string name="v2_plate_add">Добавить табличку</string>
+    <string name="v2_plate_update">Сохранить изменения</string>
+    <string name="v2_plate_price">Цена продажи · PLN</string>
+    <string name="v2_plate_source">Источник / заметки</string>
+    <string name="v2_plate_tiers">—|Обычная|Необычная|Редкая|Эпическая|Легендарная|Историческая</string>
+    <string name="v2_north">Курс · %1$d°</string>
+    <string name="v2_3d">Наклон карты</string>
+    <string name="v2_operators">Доли перевозчиков</string>
 </resources>
 
 

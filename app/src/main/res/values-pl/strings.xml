@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Portal Pasażera</string>
+    <string name="app_name">Portal 4u</string>
 
     <!-- Navigation -->
     <string name="nav_board">Tablica</string>
@@ -180,7 +180,7 @@
     <string name="settings_language_ru">Русский</string>
     <string name="settings_saved_note">Zmiany zapisują się automatycznie.</string>
     <string name="settings_about">O aplikacji</string>
-    <string name="settings_about_text">Portal Pasażera to nowoczesna tablica, planer tras i kolekcjonerski przewodnik po polskich kolejach.</string>
+    <string name="settings_about_text">Portal 4u to nowoczesna tablica, planer tras i kolekcjonerski przewodnik po polskich kolejach.</string>
     <string name="settings_version">Wersja %1$s · kompilacja %2$d</string>
 
     <!-- Widget -->
@@ -328,6 +328,28 @@
     <string name="widget_updated">Aktualizacja %1$s</string>
     <string name="widget_offline">Brak połączenia</string>
     <string name="widget_no_home">Ustaw stację domową</string>
+    <string name="radar_title">Rail Radar</string>
+    <string name="light_map">Jasna</string>
+    <string name="full_map">Pełny ekran</string>
+    <string name="radar_sample">Polska · aktywne kursy PLK w próbie: %1$d</string>
+    <string name="sample_distance">Wczytane odcinki · ≈ %1$.1f km za nami / %2$.1f km do celu</string>
+    <string name="plates">Kolekcja tablic</string>
+    <string name="plate_info">Repliki i wycofane tablice. Podaj własną ocenę rzadkości i potwierdzoną cenę sprzedaży, jeśli ją znasz.</string>
+    <string name="plate_name">Nazwa / trasa</string>
+    <string name="route_distance_v2">≈ %1$.1f km za nami · %2$.1f km do celu</string>
+    <string name="v2_layers">Warstwy mapy, filtry przewoźników i pełny ekran</string>
+    <string name="v2_radar">Rail Radar z szacowaną prędkością i opóźnieniami</string>
+    <string name="v2_collection">Kolekcja tablic w zakładce Zapisane</string>
+    <string name="v2_empty">Brak pasujących kursów</string>
+    <string name="v2_satellite">Satelita</string>
+    <string name="v2_plate_add">Dodaj tablicę</string>
+    <string name="v2_plate_update">Zapisz zmiany</string>
+    <string name="v2_plate_price">Cena sprzedaży · PLN</string>
+    <string name="v2_plate_source">Źródło / notatki</string>
+    <string name="v2_plate_tiers">—|Zwykła|Nietypowa|Rzadka|Epicka|Legendarna|Historyczna</string>
+    <string name="v2_north">Kierunek · %1$d°</string>
+    <string name="v2_3d">Nachylenie mapy</string>
+    <string name="v2_operators">Udział przewoźników</string>
 </resources>
 
 

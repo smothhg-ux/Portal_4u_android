@@ -9,6 +9,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import com.portalpasazera.ui.components.rememberTrackingAction
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -66,9 +68,17 @@ private fun cell(p: MapPoint, zoom: Double): Pair<Int, Int> {
 }
 
 @Composable
-fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick: (String) -> Unit) {
+fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSettings: () -> Unit, onTrainClick: (String) -> Unit) {
     val context = LocalContext.current
-    val mapStyle = remember(context) {
+    var mode by rememberSaveable { mutableIntStateOf(0) }
+    var radar by remember { mutableStateOf(false) }
+    var company by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("") }
+    androidx.activity.compose.BackHandler(fullMap.value) { fullMap.value = false }
+    val mapStyle = remember(context, mode) {
+        if (mode == 1) context.assets.open("map-light.json").bufferedReader().use { it.readText() }
+        else if (mode == 2) satelliteStyle
+        else
         context.assets.open("map-dark.json").bufferedReader().use { it.readText() }
     }
     val owner = LocalLifecycleOwner.current
@@ -107,6 +117,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
     val tracked by viewModel.trackedTrips.collectAsStateWithLifecycle()
     var trackedOnly by remember { mutableStateOf(false) }
     var routePaths by remember { mutableStateOf<List<List<MapPoint>>>(emptyList()) }
+    var profile by remember(routeId) { mutableStateOf<List<MapSegment>>(emptyList()) }
     var choices by remember { mutableStateOf<List<TrainService>>(emptyList()) }
     var search by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -153,7 +164,8 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
         mapView.addOnDidFinishRenderingMapListener(listener)
         onDispose { mapView.removeOnDidFinishRenderingMapListener(listener) }
     }
-    DisposableEffect(mapView) {
+    DisposableEffect(mapView, mapStyle) {
+        ready = false
         var disposed = false
         var removeListener: () -> Unit = {}
         mapView.getMapAsync { m ->
@@ -212,16 +224,18 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
         }
     }
     var tick by remember { mutableLongStateOf(Instant.now().epochSecond) }
-    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(5_000); tick = Instant.now().epochSecond } }
-    val filtered = remember(segments, tracked, delayedOnly, trackedOnly) {
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); tick = Instant.now().epochSecond } }
+    val filtered = remember(segments, tracked, delayedOnly, trackedOnly, company, category) {
         segments.filter { part ->
-            (!delayedOnly || part.train.delayMinutes > 0) &&
+            (company.isEmpty() || operatorCode(part.train.id) == company) &&
+                (category.isEmpty() || part.train.number.substringBefore(' ') == category) &&
+                (!delayedOnly || part.train.delayMinutes > 0) &&
                 (!trackedOnly || tracked.any { it.id == part.train.id && it.date == part.train.serviceDate })
         }
     }
-    val active = remember(filtered, tick, selectedSegment) {
+    val active = remember(filtered, tick, selectedSegment, profile) {
         val now = Instant.ofEpochSecond(tick)
-        (filtered + listOfNotNull(selectedSegment)).groupBy { it.train.id }.values.mapNotNull { parts ->
+        (filtered + listOfNotNull(selectedSegment) + profile).groupBy { it.train.id }.values.mapNotNull { parts ->
             parts.firstNotNullOfOrNull { s -> s.estimate(now)?.let { it to s } }
                 ?: if (now >= parts.minOf { it.departure } && now <= parts.maxOf { it.arrival }) {
                     val previous = parts.filter { it.arrival <= now }.maxByOrNull { it.arrival }
@@ -240,13 +254,18 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
         routePaths = segments.filter { it.train.id == id }.map { it.path }
         if (id == null) return@LaunchedEffect
         try {
-            MapTrips.routeGeometry(id).takeIf { it.isNotEmpty() }?.let { routePaths = it }
+            val train = selectedSegment?.train?.takeIf { it.id == id }
+                ?: segments.firstOrNull { it.train.id == id }?.train ?: return@LaunchedEffect
+            MapTrips.routeProfile(train)?.let {
+                routePaths = listOf(it.path)
+                profile = it.sections
+            }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Exception) { /* Keep the available map segments. */ }
     }
     LaunchedEffect(map, ready, filtered, routeId, routePaths) {
-        val style = map?.style ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
+        val style = map?.style ?: return@LaunchedEffect
         val (allLines, selectedLines) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             fun geoJson(paths: List<List<MapPoint>>): String = buildString {
                 append("""{"type":"FeatureCollection","features":[""")
@@ -297,6 +316,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
         camera.animateCamera(CameraUpdateFactory.newLatLng(camera.projection.fromScreenLocation(pos)), 340)
     }
     val visibleGroups by rememberUpdatedState(groups)
+    val openCurrent by rememberUpdatedState<(TrainService) -> Unit>({ open(it) })
     DisposableEffect(map, ready) {
         val camera = map
         val listener = MapLibreMap.OnMapClickListener { target ->
@@ -314,15 +334,16 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
             val trains = hits.takeWhile { it.first <= hit.first + 3f }
                 .flatMap { it.second }.map { it.second.train }.distinctBy { it.id }
             when {
-                trains.size == 1 -> open(trains.first())
+                trains.size == 1 -> openCurrent(trains.first())
                 camera.cameraPosition.zoom < 14 -> camera.animateCamera(
                     CameraUpdateFactory.newLatLngZoom(LatLng(point.lat, point.lon), camera.cameraPosition.zoom + 2))
                 else -> choices = trains
             }
             true
         }
-        if (ready) camera?.addOnMapClickListener(listener)
-        onDispose { if (ready) camera?.removeOnMapClickListener(listener) }
+        val attached = ready
+        if (attached) camera?.addOnMapClickListener(listener)
+        onDispose { if (attached) camera?.removeOnMapClickListener(listener) }
     }
     Box(Modifier.fillMaxSize()) {
         backdrop?.let { bitmap ->
@@ -349,12 +370,14 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
                 color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
         }
-        Column(Modifier.align(Alignment.TopStart).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.align(Alignment.TopStart).padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple(Icons.Rounded.Search, R.string.map_search, 2),
                 Triple(Icons.Rounded.FilterList, R.string.map_filter, 3),
                 Triple(Icons.Rounded.NotificationsNone, R.string.saved_smart_alerts, 4),
                 Triple(Icons.Rounded.Navigation, R.string.loc_me, 0),
+                Triple(Icons.Rounded.Radar, R.string.radar_title, 6),
+                Triple(if (fullMap.value) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, R.string.full_map, 7),
                 Triple(Icons.Rounded.Settings, R.string.nav_settings, 5)
             ).forEach { (icon, label, action) ->
                 MapGlass(if (backdrop != null && glass) mapHaze else null) {
@@ -363,13 +386,15 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
                             2 -> search = true
                             3 -> filters = true
                             4 -> trackedOnly = !trackedOnly
+                            6 -> radar = true
+                            7 -> fullMap.value = !fullMap.value
                             5 -> onSettings()
                             0 -> locate()
                             else -> map?.animateCamera(CameraUpdateFactory.zoomBy(action.toDouble()))
                         }
                     }) {
                         if (action == 0 && locating) CircularProgressIndicator(Modifier.size(21.dp), strokeWidth = 2.dp)
-                        else Icon(icon, stringResource(label), tint = if (action == 0 || (action == 3 && delayedOnly) || (action == 4 && trackedOnly)) Color(0xff34d399) else Color.White)
+                        else Icon(icon, stringResource(label), tint = if (action == 0 || (action == 3 && (delayedOnly || company.isNotEmpty() || category.isNotEmpty())) || (action == 4 && trackedOnly)) Color(0xff34d399) else Color.White)
                     }
                 }
             }
@@ -386,18 +411,48 @@ fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick:
         text = { Column {
             OutlinedTextField(query, { query = it }, singleLine = true)
             LazyColumn(Modifier.heightIn(max = 260.dp)) {
-                items(filtered.map { it.train }.distinctBy { it.id }.filter {
-                    it.title.contains(query, true) || it.destination.name.contains(query, true)
-                }) { t -> TextButton(onClick = { search = false; open(t) }) { Text(t.title + " · " + t.destination.name) } }
+                items(filtered.map { it.train }.filter {
+                    it.number.contains(query.trim(), true) || it.name.orEmpty().contains(query.trim(), true) || it.destination.name.contains(query.trim(), true)
+                }.distinctBy { it.id }) { t -> TextButton(onClick = { search = false; open(t) }) { Text(t.number + " · " + t.destination.name) } }
             }
         } }, confirmButton = { TextButton(onClick = { search = false }) { Text(stringResource(R.string.common_back)) } })
+    if (radar) RadarPanel({ radar = false }) { segment ->
+        radar = false
+        selectedSegment = segment
+        val point = segment.estimate(Instant.now()) ?: segment.path.first()
+        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.lat, point.lon), 11.0))
+        open(segment.train)
+        selectedSegment = segment
+    }
     if (filters) AlertDialog(onDismissRequest = { filters = false }, title = { Text(stringResource(R.string.map_filter)) },
-        text = { Row(verticalAlignment = Alignment.CenterVertically) {
+        text = { LazyColumn {
+            item {
+                val labels = listOf("OLED", stringResource(R.string.light_map), stringResource(R.string.v2_satellite))
+                RailOptions(labels, labels[mode], false) { mode = labels.indexOf(it) }
+                if (mode == 2) Text("NASA GIBS · Blue Marble", style = MaterialTheme.typography.labelSmall)
+            }
+            item { TextButton(onClick = {
+                map?.let { m -> m.animateCamera(CameraUpdateFactory.newCameraPosition(org.maplibre.android.camera.CameraPosition.Builder(m.cameraPosition).tilt(if(m.cameraPosition.tilt > 5) 0.0 else 52.0).build())) }
+                filters = false
+            }) { Text(stringResource(R.string.v2_3d) + " · 2D / 3D") } }
+            item {
+                Text(stringResource(R.string.board_carriers))
+                OperatorChips((segments.map { operatorCode(it.train.id) } + company).filter { it.isNotBlank() }
+                    .distinct().sorted().associateWith { 0 }, company) { company = it }
+            }
+            item {
+                Text(stringResource(R.string.train_category))
+                RailOptions(listOf("IC","EIC","EIP","TLK","EC"), category) { category = it }
+            }
+            item { Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.map_delayed_only), Modifier.weight(1f))
-            Switch(delayedOnly, { delayedOnly = it })
+            Switch(delayedOnly, { delayedOnly = it }) } }
         } }, confirmButton = { TextButton(onClick = { filters = false }) { Text(stringResource(R.string.common_back)) } })
     selectedTrain?.takeIf { it.id == sheetId }?.let { train ->
-        TrainMapSheet(train, tick, speed, onDismiss = { close() },
+        val sections = remember(segments, train.id, profile) {
+            profile.ifEmpty { segments.filter { it.train.id == train.id }.distinctBy { it.departure }.sortedBy { it.departure } }
+        }
+        TrainMapSheet(train, tick, speed, sections = sections, fullRoute = profile.isNotEmpty(), onDismiss = { close() },
             onDetails = { close(); onTrainClick(train.id) }, backdrop = backdrop.takeIf { glass },
             tracked = tracked.any { it.id == train.id && it.date == train.serviceDate },
             track = { tracking(train) }, following = following,

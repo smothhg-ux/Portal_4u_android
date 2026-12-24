@@ -3,7 +3,7 @@ package com.portalpasazera.data
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
- * Adapter for the documented Portal Pasażera schedule contract
+ * Adapter for the documented Portal 4u schedule contract
  * (docs/SCHEDULE_API.md):
  *
  * GET {base}/api/v1/stations/{stationId}/board?date=YYYY-MM-DD&direction=departures|arrivals

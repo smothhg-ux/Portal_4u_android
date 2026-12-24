@@ -1,6 +1,6 @@
 # Schedule API contract
 
-Portal Pasażera can read live station boards from any HTTP service that
+Portal 4u can read live station boards from any HTTP service that
 returns the JSON below (your own proxy, a GTFS-RT converter, etc.). The app
 already ships a file cache and an explicit data-source badge.
 
@@ -14,8 +14,8 @@ The base URL and adapter are compiled from Gradle properties (no hardcoding in K
   -PscheduleApiAdapter=contract-json \
   -PscheduleApiToken=secret-token \
   -PscheduleApiTokenHeader=Authorization \
-  -PscheduleApiHeaders="Accept-Language: pl; X-Client: PortalPasazera" \
-  -PscheduleApiUserAgent="PortalPasazera/1.2.0 (Android)"
+  -PscheduleApiHeaders="Accept-Language: pl; X-Client: Portal4u" \
+  -PscheduleApiUserAgent="Portal4u/1.2.0 (Android)"
 ```
 
 | Property | BuildConfig field | Default | Meaning |
@@ -25,7 +25,7 @@ The base URL and adapter are compiled from Gradle properties (no hardcoding in K
 | `scheduleApiToken` | `SCHEDULE_API_TOKEN` | empty | Optional token sent with every request |
 | `scheduleApiTokenHeader` | `SCHEDULE_API_TOKEN_HEADER` | `Authorization` | Header used for the token |
 | `scheduleApiHeaders` | `SCHEDULE_API_HEADERS` | empty | Extra headers as `Name: value; Name2: value2` |
-| `scheduleApiUserAgent` | `SCHEDULE_API_USER_AGENT` | `PortalPasazera/<version> (Android)` | Custom `User-Agent`, if the source requires one |
+| `scheduleApiUserAgent` | `SCHEDULE_API_USER_AGENT` | `Portal4u/<version> (Android)` | Custom `User-Agent`, if the source requires one |
 
 ## Adapters
 

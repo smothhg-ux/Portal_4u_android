@@ -105,7 +105,8 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
     }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val showBottomBar = bottomTabs.any { tab ->
+    val fullMap = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val showBottomBar = !(fullMap.value && currentDestination?.route == Dest.LiveMap.route) && bottomTabs.any { tab ->
         currentDestination?.hierarchy?.any { it.route == tab.route } == true
     }
 
@@ -141,7 +142,7 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
                 )
             }
             composable(Dest.LiveMap.route) {
-                com.portalpasazera.ui.screens.LiveMapScreen(viewModel, onSettings = {
+                com.portalpasazera.ui.screens.LiveMapScreen(viewModel, fullMap, onSettings = {
                     navController.navigate(Dest.Settings.route) { launchSingleTop = true }
                 }) { trainId ->
                     viewModel.selectTrainById(trainId)

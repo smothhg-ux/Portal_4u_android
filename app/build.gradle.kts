@@ -5,8 +5,8 @@
 }
 
 // Bump both values for every release.
-val appVersionName = "1.8.5"
-val appVersionCode = 16
+val appVersionName = "2.0.0"
+val appVersionCode = 17
 
 // Schedule API configuration. Defaults to the free Transitous instance
 // (GTFS/MOTIS, no key required); override with -PscheduleApiBaseUrl=... /
@@ -16,7 +16,7 @@ val scheduleApiBaseUrl = (project.findProperty("scheduleApiBaseUrl") as String?)
 val scheduleApiToken = (project.findProperty("scheduleApiToken") as String?) ?: ""
 val scheduleApiTokenHeader = (project.findProperty("scheduleApiTokenHeader") as String?) ?: "Authorization"
 val scheduleApiAdapter = (project.findProperty("scheduleApiAdapter") as String?) ?: "gtfs"
-val scheduleApiUserAgent = (project.findProperty("scheduleApiUserAgent") as String?) ?: "PortalPasazera/$appVersionName (Android)"
+val scheduleApiUserAgent = (project.findProperty("scheduleApiUserAgent") as String?) ?: "Portal4u/$appVersionName (Android)"
 val scheduleApiHeaders = (project.findProperty("scheduleApiHeaders") as String?) ?: ""
 
 fun String.asBuildConfigValue(): String =
