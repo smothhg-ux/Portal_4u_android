@@ -25,10 +25,13 @@ object GlassLight : SensorEventListener {
         manager = null
     }
     override fun onSensorChanged(event: SensorEvent) {
-        val x = -0.45f + event.values[0] * 0.045f
+        val x = -0.45f + event.values[0] * 0.084f
         val y = -0.89f - event.values[1] * 0.035f
         val length = sqrt(x*x + y*y).coerceAtLeast(0.01f)
-        direction = x / length to y / length
+        val dx = x / length
+        val dy = y / length
+        if (kotlin.math.abs(dx - direction.first) + kotlin.math.abs(dy - direction.second) > .05f)
+            direction = dx to dy
     }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 }

@@ -215,7 +215,7 @@ object PortalTheme {
         @Composable get() = LocalDesignStyle.current
 
     val isGlass: Boolean
-        @Composable get() = true
+        @Composable get() = design == DesignStyle.LIQUID_GLASS
 
     val isDark: Boolean
         @Composable get() = LocalIsDarkTheme.current

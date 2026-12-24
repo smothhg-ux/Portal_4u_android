@@ -1,0 +1,158 @@
+package com.portalpasazera.ui.screens
+
+import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.draw.clipToBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.geometry.LatLng
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import com.portalpasazera.data.MapPoint
+import com.portalpasazera.data.MapSegment
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.*
+import org.maplibre.android.style.layers.*
+import org.maplibre.android.style.layers.PropertyFactory.*
+import org.maplibre.android.style.sources.GeoJsonSource
+import kotlin.math.*
+
+internal typealias Vehicle = Pair<MapPoint, MapSegment>
+
+// Tangent to the closest segment in a local east/north frame.
+internal fun direction(point: MapPoint, path: List<MapPoint>): Float {
+    val scale = cos(Math.toRadians(point.lat))
+    var best = Double.POSITIVE_INFINITY
+    var angle = 0f
+    for (i in 1 until path.size) {
+        val a = path[i-1]
+        val b = path[i]
+        val x = (a.lon - point.lon) * scale
+        val y = a.lat - point.lat
+        val dx = (b.lon - a.lon) * scale
+        val dy = b.lat - a.lat
+        val length2 = dx*dx + dy*dy
+        if (length2 == 0.0) continue
+        val t = (-(x*dx + y*dy) / length2).coerceIn(0.0, 1.0)
+        val d = (x+t*dx).pow(2) + (y+t*dy).pow(2)
+        if (d < best) {
+            best = d
+            angle = Math.toDegrees(atan2(-dy, dx)).toFloat()
+        }
+    }
+    return angle
+}
+
+private enum class RailInk(val rgb: Int) {
+    KM(0xff34de94.toInt()), SKM(0xffff565f.toInt()), IC(0xff509aff.toInt()), OTHER(0xfff4f7ff.toInt())
+}
+
+private fun railInk(id: String) = when (id.substringAfter("_PLK_", "").substringBefore('_')) {
+    "KM" -> RailInk.KM
+    "SKM" -> RailInk.SKM
+    "IC" -> RailInk.IC
+    else -> RailInk.OTHER
+}
+
+private fun carriage(color: Int, late: Boolean): Bitmap {
+    val bitmap = Bitmap.createBitmap(96, 40, Bitmap.Config.ARGB_8888)
+    bitmap.density = 480
+    val canvas = Canvas(bitmap)
+    val pen = Paint(Paint.ANTI_ALIAS_FLAG)
+    pen.color = 0xff06261e.toInt()
+    canvas.drawRoundRect(1f, 4f, 95f, 36f, 13f, 13f, pen)
+    pen.color = color
+    canvas.drawRoundRect(4f, 7f, 31f, 33f, 4f, 4f, pen)
+    canvas.drawRoundRect(33f, 7f, 59f, 33f, 4f, 4f, pen)
+    canvas.drawRoundRect(61f, 7f, 92f, 33f, 13f, 13f, pen)
+    canvas.drawRect(61f, 7f, 74f, 33f, pen)
+    pen.color = 0xff182336.toInt()
+    canvas.drawRoundRect(81f, 11f, 87f, 29f, 3f, 3f, pen)
+    if (late) {
+        pen.color = 0xffffb649.toInt()
+        canvas.drawRect(4f, 8f, 12f, 32f, pen)
+    }
+    return bitmap
+}
+
+internal fun Style.installRailLayers() {
+    addSource(GeoJsonSource("rail-lines"))
+    addLayer(LineLayer("rail-lines-layer", "rail-lines").withProperties(
+        lineColor("#58baa2"), lineWidth(1.7f), lineJoin("round"), lineCap("round"),
+        lineOpacity(interpolate(linear(), zoom(), stop(6, .32f), stop(11, .83f), stop(14, .75f), stop(16, 0f)))))
+    addSource(GeoJsonSource("selected-lines"))
+    addLayer(LineLayer("route-halo", "selected-lines").withProperties(
+        lineColor("#34D399"), lineWidth(11f), lineOpacity(.2f), lineJoin("round"), lineCap("round")))
+    addLayer(LineLayer("route-focus", "selected-lines").withProperties(
+        lineColor("#34D399"), lineWidth(4f), lineJoin("round"), lineCap("round")))
+}
+
+// MapLibre can drop symbols during style placement. Draw in screen space above the texture,
+// sharing the same projection as hit testing and invalidating on camera motion.
+@androidx.compose.runtime.Composable
+internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selected: String?) {
+    val frame = remember(map) { mutableIntStateOf(0) }
+    DisposableEffect(map) {
+        val motion = MapLibreMap.OnCameraMoveListener { frame.intValue++ }
+        val idle = MapLibreMap.OnCameraIdleListener { frame.intValue++ }
+        map.addOnCameraMoveListener(motion)
+        map.addOnCameraIdleListener(idle)
+        onDispose {
+            map.removeOnCameraMoveListener(motion)
+            map.removeOnCameraIdleListener(idle)
+        }
+    }
+    val icons = remember { RailInk.entries.map { carriage(it.rgb, false) to carriage(it.rgb, true) } }
+    val colors = remember(groups) { groups.map { group ->
+        val first = railInk(group.first().second.train.id)
+        if (group.all { railInk(it.second.train.id) == first }) first else RailInk.OTHER
+    } }
+    val headings = remember(groups) { groups.map { direction(it.first().first, it.first().second.path) } }
+    val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    } }
+    val area = remember { android.graphics.RectF() }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clipToBounds()) {
+        @Suppress("UNUSED_VARIABLE") val redraw = frame.intValue
+        val projection = map.projection
+        val bearing = map.cameraPosition.bearing.toFloat()
+        val canvas = drawContext.canvas.nativeCanvas
+        val unit = density
+        val r = 18 * unit
+        area.set(-14 * unit, -5.83f * unit, 14 * unit, 5.83f * unit)
+        groups.forEachIndexed { index, group ->
+            val (pt, segment) = group.first()
+            val p = projection.toScreenLocation(LatLng(pt.lat, pt.lon))
+            if (p.x < -r || p.y < -r || p.x > size.width + r || p.y > size.height + r) return@forEachIndexed
+            canvas.save()
+            canvas.translate(p.x, p.y)
+            ink.style = Paint.Style.FILL
+            if (group.size > 1) {
+                ink.color = 0xff06261e.toInt()
+                canvas.drawCircle(0f,0f,13*unit,ink)
+                ink.color = colors[index].rgb
+                canvas.drawCircle(0f,0f,11.5f*unit,ink)
+                ink.color = 0xff06261e.toInt()
+                ink.textSize = 11 * unit
+                canvas.drawText(group.size.toString(), 0f, 4*unit, ink)
+            } else {
+                if (segment.train.id == selected) {
+                    ink.color = 0x33ffffff
+                    canvas.drawCircle(0f,0f,r,ink)
+                    ink.color = android.graphics.Color.WHITE
+                    ink.style = Paint.Style.STROKE
+                    ink.strokeWidth = 2 * unit
+                    canvas.drawCircle(0f,0f,r,ink)
+                    ink.style = Paint.Style.FILL
+                }
+                canvas.rotate(headings[index] - bearing)
+                val pair = icons[colors[index].ordinal]
+                canvas.drawBitmap(if (segment.train.delayMinutes > 0) pair.second else pair.first, null, area, ink)
+            }
+            canvas.restore()
+        }
+    }
+}

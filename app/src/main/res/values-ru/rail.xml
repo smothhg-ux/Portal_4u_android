@@ -1,0 +1,10 @@
+<resources>
+    <string name="action_route">Маршрут</string>
+    <string name="action_alert">Оповещения</string>
+    <string name="action_follow">Следить</string>
+    <string name="route_country">Страна</string>
+    <string name="route_speed">Скорость</string>
+    <string name="no_visible_tracked">В этой области нет отслеживаемых поездов</string>
+    <string name="estimated_kmh">≈ %1$d км/ч</string>
+    <string name="section_average">Средняя на участке</string>
+</resources>

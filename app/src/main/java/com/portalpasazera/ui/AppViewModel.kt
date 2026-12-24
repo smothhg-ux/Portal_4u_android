@@ -61,6 +61,7 @@ data class BoardUiState(
     val suggestions: List<Station> = emptyList(),
     val selectedCategories: Set<TrainCategory> = emptySet(),
     val selectedCarrierIds: Set<String> = emptySet(),
+    val availableCategories: List<TrainCategory> = emptyList(),
     val availableCarriers: List<Carrier> = emptyList(),
     val selectedDate: LocalDate = RailwayClock.today(),
     val period: BoardPeriod = BoardPeriod.NOW,
@@ -135,6 +136,7 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     val favoriteRoutes: StateFlow<List<FavoriteRoute>> = savedRoutes
     val alerts: StateFlow<List<LiveAlert>> = repo.alerts
 
+    private val favoriteDetails = mutableMapOf<String, Station>()
     private val _selectedTrain = MutableStateFlow<TrainService?>(null)
     val selectedTrain: StateFlow<TrainService?> = _selectedTrain.asStateFlow()
 
@@ -156,18 +158,19 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
         _board.update {
             it.copy(
                 query = query,
-                suggestions = if (query.isBlank()) emptyList() else repo.searchStations(query)
+                suggestions = stationSuggestions(query, repo.searchStations(query))
             )
         }
         boardSearchJob?.cancel()
         if (remote.isConfigured && query.trim().length >= 2) boardSearchJob = viewModelScope.launch {
             kotlinx.coroutines.delay(300)
             val found = plannerRemote.stations(query)
-            if (found.isNotEmpty()) _board.update { if (it.query == query) it.copy(suggestions = found) else it }
+            if (found.isNotEmpty()) _board.update { if (it.query == query) it.copy(suggestions = stationSuggestions(query, found)) else it }
         }
     }
 
     fun selectStation(station: Station) {
+        boardSearchJob?.cancel()
         _board.update {
             it.copy(
                 selectedStation = station,
@@ -178,11 +181,6 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
                 period = BoardPeriod.NOW
             )
         }
-        loadBoard()
-    }
-
-    fun setBoardType(type: BoardType) {
-        _board.update { it.copy(boardType = type, selectedCarrierIds = emptySet()) }
         loadBoard()
     }
 
@@ -348,7 +346,8 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     /** Re-applies filters, company rules, sorting and limits to the raw board. */
     private fun rebuildEntries() {
         val state = _board.value
-        val filtered = filterEntries(rawEntries, state) + filterCommon(nextDayEntries, state)
+        val tail = if (state.period == BoardPeriod.NOW && state.isToday) nextDayEntries else emptyList()
+        val filtered = filterEntries(rawEntries, state) + filterCommon(tail, state)
         val processed = CompanyRules.process(
             filtered,
             CompanyProcessing(
@@ -359,7 +358,18 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
                 limitPerCompany = settings.companyLimit.value
             )
         )
-        _board.update { it.copy(entries = processed) }
+        val choices = state.copy(selectedCategories = emptySet(), selectedCarrierIds = emptySet())
+        val window = filterEntries(rawEntries, choices) + filterCommon(tail, choices)
+        val visible = window.filter { entry ->
+            val ids = settings.visibleCompanies.value
+            ids.isEmpty() || CompanyRules.companyFor(entry.train, settings.groupIntercity.value, settings.splitIntercity.value).id in ids
+        }
+        val carriers = visible.map { it.train.carrier } + state.availableCarriers.filter { it.id in state.selectedCarrierIds }
+        val scoped = if (state.selectedCarrierIds.isEmpty()) visible else
+            visible.filter { it.train.carrier.id in state.selectedCarrierIds }
+        _board.update { it.copy(entries = processed,
+            availableCarriers = carriers.distinctBy { c -> c.id },
+            availableCategories = categoryChoices(scoped, state.selectedCategories)) }
     }
 
     /**
@@ -475,13 +485,14 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     }
 
     fun toggleFavoriteStation(stationId: String) {
+        if (isFavoriteStation(stationId)) favoriteDetails.remove(stationId)
+        else favoriteDetails[stationId] = stationById(stationId) ?: return
         repo.toggleFavoriteStation(stationId)
     }
 
     fun setHomeStation(stationId: String) {
+        val station = stationById(stationId) ?: return
         repo.setHomeStation(stationId)
-        val station = _board.value.selectedStation.takeIf { it.id == stationId }
-            ?: homeStation.value?.takeIf { it.id == stationId } ?: repo.getStation(stationId)
         viewModelScope.launch {
             trips.setHome(station)
             NextDepartureWidget().updateAll(getApplication<Application>())
@@ -511,12 +522,19 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     }
 
     // Planner
+    private fun invalidatePlanner() {
+        plannerJob?.cancel()
+        _planner.update { it.copy(results = emptyList(), isSearching = false, hasSearched = false,
+            source = DataSourceStatus.NO_SOURCE) }
+    }
+
     fun onPlannerOriginChange(value: String) {
+        invalidatePlanner()
         _planner.update {
             it.copy(
                 originQuery = value,
                 origin = null,
-                originSuggestions = repo.searchStations(value),
+                originSuggestions = stationSuggestions(value, repo.searchStations(value)),
                 activeField = PlannerField.ORIGIN
             )
         }
@@ -524,16 +542,17 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
         if (remote.isConfigured && value.trim().length >= 2) originSearchJob = viewModelScope.launch {
             kotlinx.coroutines.delay(300)
             val found = plannerRemote.stations(value)
-            if (found.isNotEmpty()) _planner.update { if (it.originQuery == value) it.copy(originSuggestions = found) else it }
+            if (found.isNotEmpty()) _planner.update { if (it.originQuery == value) it.copy(originSuggestions = stationSuggestions(value, found)) else it }
         }
     }
 
     fun onPlannerDestinationChange(value: String) {
+        invalidatePlanner()
         _planner.update {
             it.copy(
                 destinationQuery = value,
                 destination = null,
-                destinationSuggestions = repo.searchStations(value),
+                destinationSuggestions = stationSuggestions(value, repo.searchStations(value)),
                 activeField = PlannerField.DESTINATION
             )
         }
@@ -541,11 +560,12 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
         if (remote.isConfigured && value.trim().length >= 2) destinationSearchJob = viewModelScope.launch {
             kotlinx.coroutines.delay(300)
             val found = plannerRemote.stations(value)
-            if (found.isNotEmpty()) _planner.update { if (it.destinationQuery == value) it.copy(destinationSuggestions = found) else it }
+            if (found.isNotEmpty()) _planner.update { if (it.destinationQuery == value) it.copy(destinationSuggestions = stationSuggestions(value, found)) else it }
         }
     }
 
     fun selectPlannerStation(station: Station, field: PlannerField) {
+        invalidatePlanner()
         _planner.update {
             when (field) {
                 PlannerField.ORIGIN -> it.copy(
@@ -565,6 +585,7 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     }
 
     fun swapPlannerStations() {
+        invalidatePlanner()
         _planner.update {
             it.copy(
                 origin = it.destination,
@@ -578,10 +599,12 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     }
 
     fun setPlannerTime(hour: Int, minute: Int) {
+        invalidatePlanner()
         _planner.update { it.copy(time = LocalTime.of(hour, minute)) }
     }
 
     fun setPlannerDate(date: LocalDate) {
+        invalidatePlanner()
         _planner.update { it.copy(date = date) }
     }
 
@@ -626,8 +649,9 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     fun dismissAlert(id: String) = repo.dismissAlert(id)
     fun clearAlerts() = repo.clearAlerts()
 
-    fun stationById(id: String): Station = homeStation.value?.takeIf { it.id == id }
-        ?: _board.value.selectedStation.takeIf { it.id == id } ?: repo.getStation(id)
+    fun stationById(id: String): Station? = homeStation.value?.takeIf { it.id == id }
+        ?: _board.value.selectedStation.takeIf { it.id == id } ?: favoriteDetails[id]
+        ?: repo.getStations().firstOrNull { it.id == id }
 }
 
 

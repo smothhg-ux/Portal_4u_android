@@ -85,7 +85,7 @@ fun PlannerScreen(
     viewModel: AppViewModel,
     onTrainClick: (String) -> Unit
 ) {
-    val state by viewModel.planner.collectAsStateWithLifecycle()
+    val state = viewModel.planner.collectAsStateWithLifecycle().value
     val favoriteRoutes by viewModel.favoriteRoutes.collectAsStateWithLifecycle()
     var showTimePicker by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -222,9 +222,11 @@ fun PlannerScreen(
                         )
                     }
                 }
-                if (state.origin != null && state.destination != null) {
+                val from = state.origin
+                val to = state.destination
+                if (from != null && to != null) {
                     val fav = favoriteRoutes.any { it.origin.id == state.origin!!.id && it.destination.id == state.destination!!.id }
-                    IconButton(onClick = { viewModel.toggleFavoriteRoute(state.origin!!, state.destination!!) }) {
+                    IconButton(onClick = { viewModel.toggleFavoriteRoute(from, to) }) {
                         Icon(
                             if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                             contentDescription = stringResource(R.string.planner_save_route_cd),
@@ -265,7 +267,7 @@ fun PlannerScreen(
                         onLegClick = onTrainClick,
                         onClick = {
                             // open first leg's train details
-                            onTrainClick(connection.legs.first().train.id)
+                            connection.legs.firstOrNull()?.let { onTrainClick(it.train.id) }
                         }
                     )
                 }
@@ -328,7 +330,7 @@ private fun PlannerFieldInput(
                             Spacer(Modifier.width(10.dp))
                             Text(station.name, style = MaterialTheme.typography.bodyMedium)
                             Spacer(Modifier.width(6.dp))
-                            Text(station.city, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (!station.city.equals(station.name, true)) Text(station.city, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

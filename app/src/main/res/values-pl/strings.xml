@@ -1,0 +1,335 @@
+<resources>
+    <string name="app_name">Portal Pasażera</string>
+
+    <!-- Navigation -->
+    <string name="nav_board">Tablica</string>
+    <string name="nav_planner">Planer</string>
+    <string name="nav_saved">Zapisane</string>
+    <string name="nav_settings">Ustawienia</string>
+
+    <!-- Common -->
+    <string name="common_clear">Wyczyść</string>
+    <string name="common_cancel">Anuluj</string>
+    <string name="common_ok">OK</string>
+    <string name="common_dismiss">Ukryj</string>
+    <string name="common_all">Wszystkie</string>
+    <string name="common_back">Wstecz</string>
+    <string name="platform_short">PERON</string>
+    <string name="platform_prefix_short">Peron %1$s</string>
+    <string name="platform_changed_suffix">(zmieniono)</string>
+    <string name="platform_changed_short">zmieniono</string>
+
+    <!-- Status -->
+    <string name="status_on_time">Punktualnie</string>
+    <string name="status_boarding">Wsiadanie</string>
+    <string name="status_cancelled">Odwołany</string>
+    <string name="delay_plus_min">+%1$d min</string>
+
+    <!-- Durations -->
+    <string name="duration_hours_minutes">%1$d godz. %2$d min</string>
+    <string name="duration_minutes">%1$d min</string>
+
+    <!-- Board -->
+    <string name="board_title">Tablica na żywo</string>
+    <string name="board_search_placeholder">Szukaj stacji lub miasta…</string>
+    <string name="board_tab_departures">Odjazdy</string>
+    <string name="board_tab_arrivals">Przyjazdy</string>
+    <string name="board_home_station">Stacja domowa</string>
+    <string name="board_set_home">Ustaw jako domową</string>
+    <string name="board_at_station_on">Tryb stacji: WŁ.</string>
+    <string name="board_at_station_mode">Tryb stacji</string>
+    <string name="board_at_station_title">Jesteś na stacji</string>
+    <string name="board_at_station_until">do odjazdu · peron %1$s</string>
+    <string name="board_train_to">%1$s do %2$s</string>
+    <string name="board_via">przez %1$s</string>
+    <string name="board_save_route">Zapisz trasę</string>
+    <string name="board_no_trains_title">Brak pociągów</string>
+    <string name="board_no_trains_message">Wybierz inną stację lub wyczyść filtry kategorii.</string>
+    <string name="board_refresh_cd">Odśwież</string>
+    <string name="board_favorite_station_cd">Stacja ulubiona</string>
+    <string name="board_clear_cd">Wyczyść</string>
+    <string name="board_demo_hint">Dane demo · przeciągnij, aby odświeżyć</string>
+    <string name="board_updated_at">Zaktualizowano %1$s</string>
+    <string name="board_carriers">Przewoźnicy</string>
+    <plurals name="board_trains_count">
+        <item quantity="one">%1$d pociąg</item>
+        <item quantity="few">%1$d pociągi</item>
+        <item quantity="many">%1$d pociągów</item>
+        <item quantity="other">%1$d pociągu</item>
+    </plurals>
+
+    <!-- Planner -->
+    <string name="planner_title">Planer trasy</string>
+    <string name="planner_headline">Dokąd jedziemy?</string>
+    <string name="planner_subtitle">Połączenia bezpośrednie i przesiadkowe z opóźnieniami na żywo.</string>
+    <string name="planner_from">Skąd</string>
+    <string name="planner_to">Dokąd</string>
+    <string name="planner_origin_placeholder">Stacja początkowa</string>
+    <string name="planner_destination_placeholder">Stacja docelowa</string>
+    <string name="planner_departure_time">Godzina odjazdu</string>
+    <string name="planner_choose_date">Wybierz datę</string>
+    <string name="planner_today">Dziś, %1$s</string>
+    <string name="planner_tomorrow">Jutro, %1$s</string>
+    <string name="planner_search">Szukaj połączeń</string>
+    <string name="planner_connections">Połączenia</string>
+    <string name="planner_no_results_title">Nie znaleziono połączeń</string>
+    <string name="planner_no_results_message">Wybierz obie stacje i spróbuj innej godziny lub daty.</string>
+    <string name="planner_price_from">od %1$d PLN</string>
+    <string name="planner_transfer_in">Przesiadka %1$d min w %2$s</string>
+    <string name="planner_direct">Bezpośrednie</string>
+    <string name="planner_view_details">Szczegóły</string>
+    <string name="planner_swap_cd">Zamień stacje</string>
+    <string name="planner_save_route_cd">Zapisz trasę</string>
+    <plurals name="planner_transfers">
+        <item quantity="one">%1$d przesiadka</item>
+        <item quantity="few">%1$d przesiadki</item>
+        <item quantity="many">%1$d przesiadek</item>
+        <item quantity="other">%1$d przesiadki</item>
+    </plurals>
+
+    <!-- Train details -->
+    <string name="train_details_title">Szczegóły pociągu</string>
+    <string name="train_loading">Ładowanie pociągu…</string>
+    <string name="train_departure">Odjazd</string>
+    <string name="train_arrival">Przyjazd</string>
+    <string name="train_live_position">Pozycja na żywo</string>
+    <string name="train_position_cancelled">Kurs odwołany</string>
+    <string name="train_position_waiting">Oczekiwanie na odjazd z %1$s</string>
+    <string name="train_position_arrived">Przyjazd do %1$s</string>
+    <string name="train_position_between">Między %1$s a %2$s</string>
+    <string name="train_position_en_route">W trasie</string>
+    <string name="train_route_progress">%1$d%% trasy</string>
+    <string name="train_route_timeline">Przebieg trasy</string>
+    <string name="train_route_timeline_subtitle">Planowe i rzeczywiste czasy na każdej stacji.</string>
+    <string name="train_now">Teraz</string>
+    <string name="train_dep">Odj. %1$s</string>
+    <string name="train_arr">Przyj. %1$s</string>
+    <string name="train_arr_dep">Przyj. %1$s · Odj. %2$s</string>
+    <string name="train_sched">(plan %1$s)</string>
+    <string name="train_trip_info">Informacje o kursie</string>
+    <string name="train_carrier">Przewoźnik</string>
+    <string name="train_category">Kategoria</string>
+    <string name="train_number">Numer pociągu</string>
+    <string name="train_stops">Przystanki</string>
+    <string name="train_delay">Opóźnienie</string>
+
+    <!-- Rarity -->
+    <string name="rarity_title">Rzadkość i wartość kolekcjonerska</string>
+    <string name="rarity_common">Pospolity</string>
+    <string name="rarity_uncommon">Nierzadki</string>
+    <string name="rarity_rare">Rzadki</string>
+    <string name="rarity_legendary">Legendarny</string>
+    <string name="rarity_frequency_label">Częstotliwość</string>
+    <string name="rarity_frequency_daily">Kursuje codziennie na tej trasie.</string>
+    <string name="rarity_frequency_limited">Ograniczone kursy lub trasy sezonowe.</string>
+    <string name="rarity_frequency_rare">Pojedyncze kursy, często ze starym taborem.</string>
+    <string name="rarity_frequency_endangered">Zanikający kurs, może zostać wkrótce wycofany.</string>
+    <string name="rarity_route_status_label">Status trasy</string>
+    <string name="rarity_route_stable">Stabilna</string>
+    <string name="rarity_route_at_risk">Zagrożona cięciami lub wymianą</string>
+    <string name="rarity_route_seasonal">Sezonowa</string>
+    <string name="rarity_board_value_label">Wartość tablicy kierunkowej</string>
+    <string name="rarity_board_value_low">Niska</string>
+    <string name="rarity_board_value_medium">Średnia</string>
+    <string name="rarity_board_value_high">Wysoka</string>
+    <string name="rarity_board_value_very_high">Bardzo wysoka</string>
+    <string name="rarity_board_note_modern">Nowoczesny pociąg z wyświetlaczami, plastikowe tablice już zniknęły.</string>
+    <string name="rarity_board_note_mixed">Mieszany tabor: gdzieś wyświetlacze, ale plastikowe tablice wciąż się pojawiają.</string>
+    <string name="rarity_board_note_classic">Klasyczne wagony z fizycznymi plastikowymi tablicami.</string>
+    <string name="rarity_board_note_legendary">Jeden z ostatnich kursów z prawdziwymi plastikowymi tablicami.</string>
+    <string name="rarity_intercity_note">Ocena rzadkości dotyczy pociągów PKP Intercity.</string>
+
+    <!-- Saved -->
+    <string name="saved_title">Zapisane</string>
+    <string name="saved_headline">Twoje stacje i trasy</string>
+    <string name="saved_subtitle">Szybki dostęp do codziennych dojazdów, zapisanych stacji i alertów.</string>
+    <string name="saved_home_station">Stacja domowa</string>
+    <string name="saved_home_badge">Dom</string>
+    <string name="saved_favorite_stations">Ulubione stacje</string>
+    <string name="saved_routes">Zapisane trasy</string>
+    <string name="saved_smart_alerts">Inteligentne alerty</string>
+    <string name="saved_no_stations_title">Brak ulubionych stacji</string>
+    <string name="saved_no_stations_message">Oznacz stację gwiazdką na tablicy, aby ją przypiąć.</string>
+    <string name="saved_no_routes_title">Brak zapisanych tras</string>
+    <string name="saved_no_routes_message">Zapisz trasę w planerze, aby mieć ją pod ręką.</string>
+    <string name="saved_no_alerts_message">Brak aktywnych alertów. Odśwież tablicę, aby zasymulować opóźnienia i zmiany peronów.</string>
+    <string name="saved_set_home_cd">Ustaw jako domową</string>
+    <string name="saved_remove_cd">Usuń</string>
+
+    <!-- Alerts -->
+    <string name="alert_platform_change_title">Zmiana peronu</string>
+    <string name="alert_platform_change_message">%1$s odjeżdża teraz z peronu %2$s (był %3$s).</string>
+    <string name="alert_delay_title">Aktualizacja opóźnienia</string>
+    <string name="alert_delay_message">%1$s jest opóźniony o +%2$d min.</string>
+    <string name="alert_cancellation_title">Odwołanie</string>
+    <string name="alert_cancellation_message">%1$s jest dziś odwołany. Sprawdź alternatywy w planerze.</string>
+    <string name="alert_info_title">Info</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_headline">Dopasuj do siebie</string>
+    <string name="settings_subtitle">Motyw i język są zapisywane na tym urządzeniu.</string>
+    <string name="settings_appearance">Wygląd</string>
+    <string name="settings_theme">Motyw</string>
+    <string name="settings_theme_light">Jasny</string>
+    <string name="settings_theme_dark">Ciemny (OLED)</string>
+    <string name="settings_theme_system">Systemowy</string>
+    <string name="settings_language">Język</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_pl">Polski</string>
+    <string name="settings_language_ru">Русский</string>
+    <string name="settings_saved_note">Zmiany zapisują się automatycznie.</string>
+    <string name="settings_about">O aplikacji</string>
+    <string name="settings_about_text">Portal Pasażera to nowoczesna tablica, planer tras i kolekcjonerski przewodnik po polskich kolejach.</string>
+    <string name="settings_version">Wersja %1$s · kompilacja %2$d</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Najbliższy odjazd ze stacji domowej</string>
+    <string name="widget_loading">Ładowanie najbliższego odjazdu…</string>
+    <string name="widget_no_departures">Brak odjazdów</string>
+
+    <!-- Date & period navigation -->
+    <string name="board_date_yesterday">Wczoraj</string>
+    <string name="board_date_today">Dziś</string>
+    <string name="board_date_tomorrow">Jutro</string>
+    <string name="board_prev_day_cd">Poprzedni dzień</string>
+    <string name="board_next_day_cd">Następny dzień</string>
+    <string name="board_pick_date">Wybierz datę</string>
+    <string name="board_period_past">Wcześniej</string>
+    <string name="board_period_now">Teraz</string>
+    <string name="board_period_future">Później</string>
+    <string name="board_time_all_day">Dowolna godzina</string>
+
+    <!-- Archive statuses -->
+    <string name="status_departed">Odjechał</string>
+    <string name="status_arrived">Przyjechał</string>
+    <string name="status_departed_delayed">Odjechał +%1$d min</string>
+    <string name="status_arrived_delayed">Przyjechał +%1$d min</string>
+
+    <!-- Design style -->
+    <string name="settings_design">Styl</string>
+    <string name="settings_design_liquid">Liquid Glass</string>
+    <string name="settings_design_classic">Klasyczny</string>
+    <string name="settings_design_liquid_desc">Półprzezroczyste szklane karty, miękkie gradienty i świetlista ramka.</string>
+    <string name="settings_design_classic_desc">Gęste, kontrastowe karty klasycznego stylu.</string>
+
+    <!-- Stop map -->
+    <string name="common_close">Zamknij</string>
+    <string name="stop_map_title">Przystanki</string>
+    <string name="stop_map_travel_time_value">Czas podróży %1$s</string>
+    <string name="stop_dwell">Postój %1$d min</string>
+    <string name="stop_state_passed">Miniona</string>
+    <string name="stop_state_current">Obecna</string>
+    <string name="stop_state_next">Następna</string>
+    <string name="stop_state_planned">Planowana</string>
+    <string name="stop_map_empty">Brak danych o przystankach tego pociągu.</string>
+    <plurals name="stop_map_stops_count">
+        <item quantity="one">%1$d przystanek</item>
+        <item quantity="few">%1$d przystanki</item>
+        <item quantity="many">%1$d przystanków</item>
+        <item quantity="other">%1$d przystanku</item>
+    </plurals>
+
+    <string name="settings_glass_notice_title">Liquid Glass został wyłączony</string>
+    <string name="settings_glass_notice_message">Aplikacja kilkukrotnie zawiesiła się przy starcie z Liquid Glass, więc dla stabilności przywrócono klasyczny styl.</string>
+
+    <string name="settings_changelog">Co nowego</string>
+    <string name="changelog_120_title">Szkło, mapy przystanków i stabilność</string>
+    <string name="changelog_120_item_1">Odświeżony Liquid Glass z bezpiecznym renderowaniem rozmycia</string>
+    <string name="changelog_120_item_2">Mapa przystanków z pełną trasą każdego pociągu</string>
+    <string name="changelog_120_item_3">Całodniowa tablica: kursy minione, obecne i przyszłe</string>
+    <string name="changelog_120_item_4">Interfejs w języku polskim, rosyjskim i angielskim</string>
+    <string name="changelog_110_title">Ustawienia i informacje kolekcjonerskie</string>
+    <string name="changelog_110_item_1">Ustawienia motywu, języka i stylu interfejsu</string>
+    <string name="changelog_110_item_2">Filtry przewoźników i przewodnik po rzadkości Intercity</string>
+    <string name="changelog_110_item_3">Zapisane stacje, trasy i inteligentne alerty</string>
+    <string name="changelog_100_title">Pierwsze wydanie</string>
+    <string name="changelog_100_item_1">Tablica na żywo, planer tras i szczegóły pociągów</string>
+    <string name="changelog_100_item_2">Ulubione, odliczanie na stacji i widget na ekran główny</string>
+
+    <!-- Data source -->
+    <string name="data_source_live">LIVE</string>
+    <string name="data_source_cache">CACHE</string>
+    <string name="data_source_offline">OFFLINE</string>
+    <string name="data_source_no_source">NO SOURCE</string>
+    <string name="board_cache_hint">Zapisany rozkład</string>
+    <string name="board_offline_hint">Źródło niedostępne</string>
+    <string name="data_source_offline_title">Źródło danych niedostępne</string>
+    <string name="data_source_offline_message">Sprawdź skonfigurowany endpoint i połączenie, a następnie odśwież.</string>
+    <string name="settings_data_source">Źródło danych</string>
+    <string name="settings_data_source_configured">Endpoint: %1$s</string>
+    <string name="settings_data_source_not_configured">Nie skonfigurowano - wyświetlane są lokalne dane demo.</string>
+    <string name="settings_data_source_hint">Ustaw przez właściwość scheduleApiBaseUrl w Gradle (patrz README).</string>
+    <string name="settings_data_source_adapter">Adapter: %1$s</string>
+
+    <string name="platform_track_short">Peron %1$s · tor %2$s</string>
+    <string name="track_prefix_short">Tor %1$s</string>
+    <string name="train_position_at">Na stacji %1$s</string>
+
+    <string name="board_period_all">Cały dzień</string>
+    <string name="board_empty_hint">Brak kursów w tym przedziale. Spróbuj całego dnia, innej stacji w Warszawie lub następnego dnia.</string>
+    <string name="board_copy_diagnostics">Kopiuj diagnostykę</string>
+
+    <!-- Sorting & company settings -->
+    <string name="board_sort_actual">Według rzeczywistych</string>
+    <string name="board_sort_schedule">Według rozkładu</string>
+    <string name="settings_trains_section">Tablica i pociągi</string>
+    <string name="settings_name_first">Najpierw nazwa pociągu</string>
+    <string name="settings_name_first_desc">np. Kolberg · IC 35128/9</string>
+    <string name="settings_group_intercity">Grupuj PKP Intercity</string>
+    <string name="settings_group_intercity_desc">IC, EIC, EIP, EC i TLK jako jeden przewoźnik</string>
+    <string name="settings_split_intercity">Rozdziel kategorie PKP Intercity</string>
+    <string name="settings_split_intercity_desc">Pokaż IC / EIC / EIP / EC / TLK osobno</string>
+    <string name="settings_company_limit">Kursy na przewoźnika</string>
+    <string name="settings_company_limit_none">Bez limitu</string>
+    <string name="settings_visible_companies">Widoczni przewoźnicy</string>
+    <string name="settings_companies_reset">Reset</string>
+    <string name="delay_reason_label">Przyczyna opóźnienia</string>
+    <string name="delay_reason_unknown">Nieznana</string>
+    <string name="nav_live_map">Mapa</string>
+    <string name="map_title">Mapa pociągów</string>
+    <string name="map_station_note">Znaczniki pokazują stację tablicy. Pozycja pociągu jest nieznana.</string>
+    <string name="map_all">Wszystkie pociągi</string>
+    <string name="map_details">Szczegóły pociągu</string>
+    <string name="map_unavailable">Pozycja niedostępna</string>
+    <string name="map_country_speed">KRAJ / PRĘDKOŚĆ</string>
+    <string name="map_next_stop">NASTĘPNY PRZYSTANEK</string>
+    <string name="map_stop_count">Minęło %1$d / %2$d</string>
+    <string name="map_schedule_estimate">Postęp według rozkładu</string>
+    <string name="map_live_label">Na żywo</string>
+    <string name="map_zoom_in">Przybliż</string>
+    <string name="map_zoom_out">Oddal</string>
+    <string name="map_center">Wyśrodkuj mapę</string>
+    <string name="map_search">Szukaj</string>
+    <string name="map_filter">Filtry</string>
+    <string name="map_delayed_only">Tylko opóźnione</string>
+    <string name="map_share">Udostępnij</string>
+    <string name="settings_accent">Kolor akcentu</string>
+    <string name="accent_cyan">Cyjan</string>
+    <string name="accent_green">Zielony</string>
+    <string name="accent_violet">Fioletowy</string>
+    <string name="accent_blue">Niebieski</string>
+    <string name="accent_amber">Bursztynowy</string>
+    <string name="accent_rose">Różowy</string>
+    <string name="alert_channel">Powiadomienia o kursach</string>
+    <string name="alert_platform">Zmieniono peron na %1$s</string>
+    <string name="alert_departure">Odjazd za najwyżej 15 minut</string>
+    <string name="trip_actions">Działania kursu</string>
+    <string name="track_trip">Śledź kurs</string>
+    <string name="stop_tracking">Przestań śledzić</string>
+    <string name="share_trip">Udostępnij</string>
+    <string name="share_delay">Opóźnienie</string>
+    <string name="share_platform">Peron</string>
+    <string name="share_scheduled">Planowo</string>
+    <string name="share_actual">Rzeczywiście</string>
+    <string name="planner_error">Wyszukiwanie tras niedostępne</string>
+    <string name="planner_tight_transfer">Mało czasu na przesiadkę: poniżej 5 min</string>
+    <string name="widget_refresh">Odśwież</string>
+    <string name="widget_updated">Aktualizacja %1$s</string>
+    <string name="widget_offline">Brak połączenia</string>
+    <string name="widget_no_home">Ustaw stację domową</string>
+</resources>
+
+
+
+

@@ -1,0 +1,329 @@
+<resources>
+    <string name="app_name">Portal Pasażera</string>
+
+    <!-- Navigation -->
+    <string name="nav_board">Board</string>
+    <string name="nav_planner">Planner</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="common_clear">Clear</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
+    <string name="common_dismiss">Dismiss</string>
+    <string name="common_all">All</string>
+    <string name="common_back">Back</string>
+    <string name="platform_short">PLAT</string>
+    <string name="platform_prefix_short">Pl. %1$s</string>
+    <string name="platform_changed_suffix">(changed)</string>
+    <string name="platform_changed_short">changed</string>
+
+    <!-- Status -->
+    <string name="status_on_time">On time</string>
+    <string name="status_boarding">Boarding</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="delay_plus_min">+%1$d min</string>
+
+    <!-- Durations -->
+    <string name="duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="duration_minutes">%1$dm</string>
+
+    <!-- Board -->
+    <string name="board_title">Live station board</string>
+    <string name="board_search_placeholder">Search station or city…</string>
+    <string name="board_tab_departures">Departures</string>
+    <string name="board_tab_arrivals">Arrivals</string>
+    <string name="board_home_station">Home station</string>
+    <string name="board_set_home">Set as home</string>
+    <string name="board_at_station_on">At station: ON</string>
+    <string name="board_at_station_mode">At station mode</string>
+    <string name="board_at_station_title">At the station</string>
+    <string name="board_at_station_until">until departure · platform %1$s</string>
+    <string name="board_train_to">%1$s to %2$s</string>
+    <string name="board_via">via %1$s</string>
+    <string name="board_save_route">Save route</string>
+    <string name="board_no_trains_title">No trains found</string>
+    <string name="board_no_trains_message">Try a different station or clear category filters to see more services.</string>
+    <string name="board_refresh_cd">Refresh</string>
+    <string name="board_favorite_station_cd">Favorite station</string>
+    <string name="board_clear_cd">Clear</string>
+    <string name="board_demo_hint">Demo data · pull to refresh</string>
+    <string name="board_updated_at">Updated %1$s</string>
+    <string name="board_carriers">Operators</string>
+    <plurals name="board_trains_count">
+        <item quantity="one">%1$d train</item>
+        <item quantity="other">%1$d trains</item>
+    </plurals>
+
+    <!-- Planner -->
+    <string name="planner_title">Route planner</string>
+    <string name="planner_headline">Where to next?</string>
+    <string name="planner_subtitle">Find direct and connecting trains with live delay info.</string>
+    <string name="planner_from">From</string>
+    <string name="planner_to">To</string>
+    <string name="planner_origin_placeholder">Origin station</string>
+    <string name="planner_destination_placeholder">Destination station</string>
+    <string name="planner_departure_time">Departure time</string>
+    <string name="planner_choose_date">Choose date</string>
+    <string name="planner_today">Today, %1$s</string>
+    <string name="planner_tomorrow">Tomorrow, %1$s</string>
+    <string name="planner_search">Search connections</string>
+    <string name="planner_connections">Connections</string>
+    <string name="planner_no_results_title">No connections found</string>
+    <string name="planner_no_results_message">Choose both stations and try a different time or date.</string>
+    <string name="planner_price_from">from %1$d PLN</string>
+    <string name="planner_transfer_in">Transfer %1$d min in %2$s</string>
+    <string name="planner_direct">Direct</string>
+    <string name="planner_view_details">View details</string>
+    <string name="planner_swap_cd">Swap stations</string>
+    <string name="planner_save_route_cd">Save route</string>
+    <plurals name="planner_transfers">
+        <item quantity="one">%1$d transfer</item>
+        <item quantity="other">%1$d transfers</item>
+    </plurals>
+
+    <!-- Train details -->
+    <string name="train_details_title">Train details</string>
+    <string name="train_loading">Loading train…</string>
+    <string name="train_departure">Departure</string>
+    <string name="train_arrival">Arrival</string>
+    <string name="train_live_position">Live position</string>
+    <string name="train_position_cancelled">Service cancelled</string>
+    <string name="train_position_waiting">Waiting to depart %1$s</string>
+    <string name="train_position_arrived">Arrived at %1$s</string>
+    <string name="train_position_between">Between %1$s and %2$s</string>
+    <string name="train_position_en_route">En route</string>
+    <string name="train_route_progress">%1$d%% of route</string>
+    <string name="train_route_timeline">Route timeline</string>
+    <string name="train_route_timeline_subtitle">Scheduled and live times for every stop.</string>
+    <string name="train_now">Now</string>
+    <string name="train_dep">Dep %1$s</string>
+    <string name="train_arr">Arr %1$s</string>
+    <string name="train_arr_dep">Arr %1$s · Dep %2$s</string>
+    <string name="train_sched">(sched %1$s)</string>
+    <string name="train_trip_info">Trip info</string>
+    <string name="train_carrier">Carrier</string>
+    <string name="train_category">Category</string>
+    <string name="train_number">Train number</string>
+    <string name="train_stops">Stops</string>
+    <string name="train_delay">Delay</string>
+
+    <!-- Rarity -->
+    <string name="rarity_title">Rarity and collector info</string>
+    <string name="rarity_common">Common</string>
+    <string name="rarity_uncommon">Uncommon</string>
+    <string name="rarity_rare">Rare</string>
+    <string name="rarity_legendary">Legendary</string>
+    <string name="rarity_frequency_label">Frequency</string>
+    <string name="rarity_frequency_daily">Runs daily on this route.</string>
+    <string name="rarity_frequency_limited">Limited runs or seasonal services.</string>
+    <string name="rarity_frequency_rare">Single runs, often with old rolling stock.</string>
+    <string name="rarity_frequency_endangered">Endangered service, may be withdrawn soon.</string>
+    <string name="rarity_route_status_label">Route status</string>
+    <string name="rarity_route_stable">Stable</string>
+    <string name="rarity_route_at_risk">At risk of cuts or replacement</string>
+    <string name="rarity_route_seasonal">Seasonal</string>
+    <string name="rarity_board_value_label">Destination board value</string>
+    <string name="rarity_board_value_low">Low</string>
+    <string name="rarity_board_value_medium">Medium</string>
+    <string name="rarity_board_value_high">High</string>
+    <string name="rarity_board_value_very_high">Very high</string>
+    <string name="rarity_board_note_modern">Modern train with digital displays, plastic boards are already gone.</string>
+    <string name="rarity_board_note_mixed">Mixed stock: digital displays on some services, plastic boards still appear.</string>
+    <string name="rarity_board_note_classic">Classic cars with physical plastic destination boards.</string>
+    <string name="rarity_board_note_legendary">One of the last services still using physical plastic boards.</string>
+    <string name="rarity_intercity_note">Rarity ratings apply to PKP Intercity services.</string>
+
+    <!-- Saved -->
+    <string name="saved_title">Saved</string>
+    <string name="saved_headline">Your stations &amp; routes</string>
+    <string name="saved_subtitle">Quick access to your daily commute, saved stations and smart alerts.</string>
+    <string name="saved_home_station">Home station</string>
+    <string name="saved_home_badge">Home</string>
+    <string name="saved_favorite_stations">Favorite stations</string>
+    <string name="saved_routes">Saved routes</string>
+    <string name="saved_smart_alerts">Smart alerts</string>
+    <string name="saved_no_stations_title">No favorite stations</string>
+    <string name="saved_no_stations_message">Star a station from the Board screen to pin it here.</string>
+    <string name="saved_no_routes_title">No saved routes</string>
+    <string name="saved_no_routes_message">Save a route from the planner to keep it one tap away.</string>
+    <string name="saved_no_alerts_message">No active alerts. Pull to refresh the board to simulate live delay and platform updates.</string>
+    <string name="saved_set_home_cd">Set home</string>
+    <string name="saved_remove_cd">Remove</string>
+
+    <!-- Alerts -->
+    <string name="alert_platform_change_title">Platform change</string>
+    <string name="alert_platform_change_message">%1$s now departs from platform %2$s (was %3$s).</string>
+    <string name="alert_delay_title">Delay update</string>
+    <string name="alert_delay_message">%1$s is now delayed by +%2$d min.</string>
+    <string name="alert_cancellation_title">Cancellation</string>
+    <string name="alert_cancellation_message">%1$s is cancelled today. Check alternatives in the planner.</string>
+    <string name="alert_info_title">Info</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_headline">Make it yours</string>
+    <string name="settings_subtitle">Theme and language are saved on this device.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark (OLED)</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_pl">Polski</string>
+    <string name="settings_language_ru">Русский</string>
+    <string name="settings_saved_note">Changes are saved automatically.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_text">Portal Pasażera is a modern live timetable, route planner and collector guide for Polish railways.</string>
+    <string name="settings_version">Version %1$s · build %2$d</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Next departure from your home station</string>
+    <string name="widget_loading">Loading next departure…</string>
+    <string name="widget_no_departures">No departures</string>
+
+    <!-- Date & period navigation -->
+    <string name="board_date_yesterday">Yesterday</string>
+    <string name="board_date_today">Today</string>
+    <string name="board_date_tomorrow">Tomorrow</string>
+    <string name="board_prev_day_cd">Previous day</string>
+    <string name="board_next_day_cd">Next day</string>
+    <string name="board_pick_date">Choose date</string>
+    <string name="board_period_past">Earlier</string>
+    <string name="board_period_now">Now</string>
+    <string name="board_period_future">Later</string>
+    <string name="board_time_all_day">Any time</string>
+
+    <!-- Archive statuses -->
+    <string name="status_departed">Departed</string>
+    <string name="status_arrived">Arrived</string>
+    <string name="status_departed_delayed">Departed +%1$d min</string>
+    <string name="status_arrived_delayed">Arrived +%1$d min</string>
+
+    <!-- Design style -->
+    <string name="settings_design">Design</string>
+    <string name="settings_design_liquid">Liquid Glass</string>
+    <string name="settings_design_classic">Classic</string>
+    <string name="settings_design_liquid_desc">Translucent glass cards, soft gradients and highlight borders.</string>
+    <string name="settings_design_classic_desc">Dense, high-contrast classic cards.</string>
+
+    <!-- Stop map -->
+    <string name="common_close">Close</string>
+    <string name="stop_map_title">Stops</string>
+    <string name="stop_map_travel_time_value">Travel time %1$s</string>
+    <string name="stop_dwell">Dwell %1$d min</string>
+    <string name="stop_state_passed">Passed</string>
+    <string name="stop_state_current">Current</string>
+    <string name="stop_state_next">Next</string>
+    <string name="stop_state_planned">Planned</string>
+    <string name="stop_map_empty">No stop data for this train.</string>
+    <plurals name="stop_map_stops_count">
+        <item quantity="one">%1$d stop</item>
+        <item quantity="other">%1$d stops</item>
+    </plurals>
+
+    <string name="settings_glass_notice_title">Liquid Glass was disabled</string>
+    <string name="settings_glass_notice_message">The app crashed repeatedly at launch while Liquid Glass was active, so it was switched back to Classic for stability.</string>
+
+    <string name="settings_changelog">What’s new</string>
+    <string name="changelog_120_title">Glass, stop maps &amp; stability</string>
+    <string name="changelog_120_item_1">Redesigned Liquid Glass with a guarded blur pipeline</string>
+    <string name="changelog_120_item_2">Stop map with the full route for every train</string>
+    <string name="changelog_120_item_3">Full-day timetable: past, current and future services</string>
+    <string name="changelog_120_item_4">Polish, Russian and English interface</string>
+    <string name="changelog_110_title">Settings &amp; collector info</string>
+    <string name="changelog_110_item_1">Theme, language and design style settings</string>
+    <string name="changelog_110_item_2">Operator filters and Intercity rarity guide</string>
+    <string name="changelog_110_item_3">Saved stations, routes and smart alerts</string>
+    <string name="changelog_100_title">First release</string>
+    <string name="changelog_100_item_1">Live station board, route planner and train details</string>
+    <string name="changelog_100_item_2">Favorites, at-the-station countdown and home-screen widget</string>
+
+    <!-- Data source -->
+    <string name="data_source_live">LIVE</string>
+    <string name="data_source_cache">CACHE</string>
+    <string name="data_source_offline">OFFLINE</string>
+    <string name="data_source_no_source">NO SOURCE</string>
+    <string name="board_cache_hint">Saved schedule</string>
+    <string name="board_offline_hint">Source unavailable</string>
+    <string name="data_source_offline_title">Data source unavailable</string>
+    <string name="data_source_offline_message">Check the configured endpoint and your connection, then pull to refresh.</string>
+    <string name="settings_data_source">Data source</string>
+    <string name="settings_data_source_configured">Endpoint: %1$s</string>
+    <string name="settings_data_source_not_configured">Not configured - local demo data is shown.</string>
+    <string name="settings_data_source_hint">Set it with the scheduleApiBaseUrl Gradle property (see README).</string>
+    <string name="settings_data_source_adapter">Adapter: %1$s</string>
+
+    <string name="platform_track_short">Pl. %1$s · track %2$s</string>
+    <string name="track_prefix_short">Track %1$s</string>
+    <string name="train_position_at">At %1$s</string>
+
+    <string name="board_period_all">All day</string>
+    <string name="board_empty_hint">No services in this window. Try the whole day, another Warsaw station, or the next day.</string>
+    <string name="board_copy_diagnostics">Copy diagnostics</string>
+
+    <!-- Sorting & company settings -->
+    <string name="board_sort_actual">By actual</string>
+    <string name="board_sort_schedule">By schedule</string>
+    <string name="settings_trains_section">Board &amp; trains</string>
+    <string name="settings_name_first">Train name first</string>
+    <string name="settings_name_first_desc">e.g. Kolberg · IC 35128/9</string>
+    <string name="settings_group_intercity">Group PKP Intercity</string>
+    <string name="settings_group_intercity_desc">IC, EIC, EIP, EC and TLK as one operator</string>
+    <string name="settings_split_intercity">Split PKP Intercity categories</string>
+    <string name="settings_split_intercity_desc">Show IC / EIC / EIP / EC / TLK separately</string>
+    <string name="settings_company_limit">Services per company</string>
+    <string name="settings_company_limit_none">No limit</string>
+    <string name="settings_visible_companies">Visible companies</string>
+    <string name="settings_companies_reset">Reset</string>
+    <string name="delay_reason_label">Delay reason</string>
+    <string name="delay_reason_unknown">Unknown</string>
+    <string name="nav_live_map">Live map</string>
+    <string name="map_title">Live train map</string>
+    <string name="map_station_note">Markers show the selected board station, not the train position.</string>
+    <string name="map_all">All trains</string>
+    <string name="map_details">Train details</string>
+    <string name="map_unavailable">Position unavailable</string>
+    <string name="map_country_speed">COUNTRY / SPEED</string>
+    <string name="map_next_stop">NEXT STOP</string>
+    <string name="map_stop_count">%1$d / %2$d stops passed</string>
+    <string name="map_schedule_estimate">Progress estimated from timetable</string>
+    <string name="map_live_label">Live</string>
+    <string name="map_zoom_in">Zoom in</string>
+    <string name="map_zoom_out">Zoom out</string>
+    <string name="map_center">Center map</string>
+    <string name="map_search">Search</string>
+    <string name="map_filter">Filters</string>
+    <string name="map_delayed_only">Delayed trains only</string>
+    <string name="map_share">Share</string>
+    <string name="settings_accent">Accent color</string>
+    <string name="accent_cyan">Cyan</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_rose">Rose</string>
+    <string name="alert_channel">Trip updates</string>
+    <string name="alert_platform">Platform changed to %1$s</string>
+    <string name="alert_departure">Departure in 15 minutes or less</string>
+    <string name="trip_actions">Trip actions</string>
+    <string name="track_trip">Track trip</string>
+    <string name="stop_tracking">Stop tracking</string>
+    <string name="share_trip">Share</string>
+    <string name="share_delay">Delay</string>
+    <string name="share_platform">Platform</string>
+    <string name="share_scheduled">Scheduled</string>
+    <string name="share_actual">Actual</string>
+    <string name="planner_error">Route search unavailable</string>
+    <string name="planner_tight_transfer">Tight transfer: under 5 min</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_updated">Updated %1$s</string>
+    <string name="widget_offline">Offline</string>
+    <string name="widget_no_home">Set a home station</string>
+</resources>
+
+
+
+

@@ -1,0 +1,10 @@
+<resources>
+    <string name="action_route">Trasa</string>
+    <string name="action_alert">Alerty</string>
+    <string name="action_follow">Śledź</string>
+    <string name="route_country">Kraj</string>
+    <string name="route_speed">Prędkość</string>
+    <string name="no_visible_tracked">Brak śledzonych pociągów w tym obszarze</string>
+    <string name="estimated_kmh">≈ %1$d km/h</string>
+    <string name="section_average">Średnia na odcinku</string>
+</resources>

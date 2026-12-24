@@ -1,0 +1,10 @@
+<resources>
+    <string name="action_route">Route</string>
+    <string name="action_alert">Alerts</string>
+    <string name="action_follow">Follow</string>
+    <string name="route_country">Country</string>
+    <string name="route_speed">Speed</string>
+    <string name="no_visible_tracked">No tracked trains in view</string>
+    <string name="estimated_kmh">≈ %1$d km/h</string>
+    <string name="section_average">Section average</string>
+</resources>

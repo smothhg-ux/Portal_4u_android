@@ -62,7 +62,7 @@ fun FavoritesScreen(
     val homeId by viewModel.homeStationId.collectAsStateWithLifecycle()
     val routes by viewModel.favoriteRoutes.collectAsStateWithLifecycle()
     val alerts by viewModel.alerts.collectAsStateWithLifecycle()
-    val stations = favoriteIds.map { viewModel.stationById(it) }
+    val stations = favoriteIds.mapNotNull { viewModel.stationById(it) }
     val home = viewModel.stationById(homeId)
 
     LazyColumn(
@@ -74,7 +74,7 @@ fun FavoritesScreen(
                 R.string.saved_title, R.string.saved_headline, R.string.saved_subtitle)
         }
 
-        item {
+        if (home != null) item {
             HomeStationCard(
                 station = home,
                 onClick = { onStationClick(home) },

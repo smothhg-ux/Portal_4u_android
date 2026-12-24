@@ -1,0 +1,41 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- frosted glass tile -->
+    <path
+        android:pathData="M44,24 h20 a20,20 0 0 1 20,20 v20 a20,20 0 0 1 -20,20 h-20 a20,20 0 0 1 -20,-20 v-20 a20,20 0 0 1 20,-20 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="30"
+                android:startY="24"
+                android:endX="78"
+                android:endY="84"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF15453F" />
+                <item android:offset="1" android:color="#FF091A1E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- specular hairline -->
+    <path
+        android:pathData="M44,24 h20 a20,20 0 0 1 20,20 v20 a20,20 0 0 1 -20,20 h-20 a20,20 0 0 1 -20,-20 v-20 a20,20 0 0 1 20,-20 z"
+        android:fillColor="#00000000"
+        android:strokeColor="#4DFFFFFF"
+        android:strokeWidth="1" />
+
+    <!-- train glyph -->
+    <group
+        android:scaleX="0.40"
+        android:scaleY="0.40"
+        android:translateX="30.4"
+        android:translateY="33.6">
+        <path
+            android:fillColor="#FFB9FFF2"
+            android:pathData="M20,12h68c5.52,0 10,4.48 10,10v44c0,8.84 -7.16,16 -16,16l6,6v2h-8l-8,-8H36l-8,8h-8v-2l6,-6c-8.84,0 -16,-7.16 -16,-16V22c0,-5.52 4.48,-10 10,-10zM26,60c3.31,0 6,-2.69 6,-6s-2.69,-6 -6,-6 -6,2.69 -6,6 2.69,6 6,6zM82,60c3.31,0 6,-2.69 6,-6s-2.69,-6 -6,-6 -6,2.69 -6,6 2.69,6 6,6zM84,24H24v20h60V24z" />
+    </group>
+</vector>

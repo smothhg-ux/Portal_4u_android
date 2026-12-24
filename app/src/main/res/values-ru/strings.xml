@@ -1,0 +1,335 @@
+<resources>
+    <string name="app_name">Portal Pasażera</string>
+
+    <!-- Navigation -->
+    <string name="nav_board">Табло</string>
+    <string name="nav_planner">Маршрут</string>
+    <string name="nav_saved">Избранное</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Common -->
+    <string name="common_clear">Сбросить</string>
+    <string name="common_cancel">Отмена</string>
+    <string name="common_ok">ОК</string>
+    <string name="common_dismiss">Скрыть</string>
+    <string name="common_all">Все</string>
+    <string name="common_back">Назад</string>
+    <string name="platform_short">ПЛАТФ.</string>
+    <string name="platform_prefix_short">Платф. %1$s</string>
+    <string name="platform_changed_suffix">(изменено)</string>
+    <string name="platform_changed_short">изменено</string>
+
+    <!-- Status -->
+    <string name="status_on_time">Вовремя</string>
+    <string name="status_boarding">Посадка</string>
+    <string name="status_cancelled">Отменён</string>
+    <string name="delay_plus_min">+%1$d мин</string>
+
+    <!-- Durations -->
+    <string name="duration_hours_minutes">%1$d ч %2$d мин</string>
+    <string name="duration_minutes">%1$d мин</string>
+
+    <!-- Board -->
+    <string name="board_title">Онлайн-табло</string>
+    <string name="board_search_placeholder">Станция или город…</string>
+    <string name="board_tab_departures">Отправление</string>
+    <string name="board_tab_arrivals">Прибытие</string>
+    <string name="board_home_station">Домашняя станция</string>
+    <string name="board_set_home">Сделать домашней</string>
+    <string name="board_at_station_on">Режим станции: ВКЛ</string>
+    <string name="board_at_station_mode">Режим станции</string>
+    <string name="board_at_station_title">Вы на станции</string>
+    <string name="board_at_station_until">до отправления · платформа %1$s</string>
+    <string name="board_train_to">%1$s до %2$s</string>
+    <string name="board_via">через %1$s</string>
+    <string name="board_save_route">Сохранить маршрут</string>
+    <string name="board_no_trains_title">Поезда не найдены</string>
+    <string name="board_no_trains_message">Выберите другую станцию или сбросьте фильтры категорий.</string>
+    <string name="board_refresh_cd">Обновить</string>
+    <string name="board_favorite_station_cd">Станция в избранном</string>
+    <string name="board_clear_cd">Очистить</string>
+    <string name="board_demo_hint">Демо-данные · потяните для обновления</string>
+    <string name="board_updated_at">Обновлено %1$s</string>
+    <string name="board_carriers">Операторы</string>
+    <plurals name="board_trains_count">
+        <item quantity="one">%1$d поезд</item>
+        <item quantity="few">%1$d поезда</item>
+        <item quantity="many">%1$d поездов</item>
+        <item quantity="other">%1$d поезда</item>
+    </plurals>
+
+    <!-- Planner -->
+    <string name="planner_title">Планировщик маршрута</string>
+    <string name="planner_headline">Куда поедем?</string>
+    <string name="planner_subtitle">Прямые и пересадочные поезда с задержками в реальном времени.</string>
+    <string name="planner_from">Откуда</string>
+    <string name="planner_to">Куда</string>
+    <string name="planner_origin_placeholder">Станция отправления</string>
+    <string name="planner_destination_placeholder">Станция назначения</string>
+    <string name="planner_departure_time">Время отправления</string>
+    <string name="planner_choose_date">Выберите дату</string>
+    <string name="planner_today">Сегодня, %1$s</string>
+    <string name="planner_tomorrow">Завтра, %1$s</string>
+    <string name="planner_search">Найти поездки</string>
+    <string name="planner_connections">Варианты</string>
+    <string name="planner_no_results_title">Маршруты не найдены</string>
+    <string name="planner_no_results_message">Укажите обе станции и попробуйте другое время или дату.</string>
+    <string name="planner_price_from">от %1$d PLN</string>
+    <string name="planner_transfer_in">Пересадка %1$d мин в %2$s</string>
+    <string name="planner_direct">Без пересадок</string>
+    <string name="planner_view_details">Подробнее</string>
+    <string name="planner_swap_cd">Поменять станции</string>
+    <string name="planner_save_route_cd">Сохранить маршрут</string>
+    <plurals name="planner_transfers">
+        <item quantity="one">%1$d пересадка</item>
+        <item quantity="few">%1$d пересадки</item>
+        <item quantity="many">%1$d пересадок</item>
+        <item quantity="other">%1$d пересадки</item>
+    </plurals>
+
+    <!-- Train details -->
+    <string name="train_details_title">Информация о поезде</string>
+    <string name="train_loading">Загрузка поезда…</string>
+    <string name="train_departure">Отправление</string>
+    <string name="train_arrival">Прибытие</string>
+    <string name="train_live_position">Позиция в реальном времени</string>
+    <string name="train_position_cancelled">Рейс отменён</string>
+    <string name="train_position_waiting">Ожидание отправления из %1$s</string>
+    <string name="train_position_arrived">Прибыл в %1$s</string>
+    <string name="train_position_between">Между %1$s и %2$s</string>
+    <string name="train_position_en_route">В пути</string>
+    <string name="train_route_progress">%1$d%% маршрута</string>
+    <string name="train_route_timeline">Маршрут по остановкам</string>
+    <string name="train_route_timeline_subtitle">Плановое и фактическое время для каждой остановки.</string>
+    <string name="train_now">Сейчас</string>
+    <string name="train_dep">Отпр. %1$s</string>
+    <string name="train_arr">Приб. %1$s</string>
+    <string name="train_arr_dep">Приб. %1$s · Отпр. %2$s</string>
+    <string name="train_sched">(план %1$s)</string>
+    <string name="train_trip_info">О поездке</string>
+    <string name="train_carrier">Перевозчик</string>
+    <string name="train_category">Категория</string>
+    <string name="train_number">Номер поезда</string>
+    <string name="train_stops">Остановки</string>
+    <string name="train_delay">Задержка</string>
+
+    <!-- Rarity -->
+    <string name="rarity_title">Редкость и коллекционная ценность</string>
+    <string name="rarity_common">Обычный</string>
+    <string name="rarity_uncommon">Нечастый</string>
+    <string name="rarity_rare">Редкий</string>
+    <string name="rarity_legendary">Легендарный</string>
+    <string name="rarity_frequency_label">Частота</string>
+    <string name="rarity_frequency_daily">Курсирует ежедневно по этому маршруту.</string>
+    <string name="rarity_frequency_limited">Ограниченные рейсы или сезонные маршруты.</string>
+    <string name="rarity_frequency_rare">Единичные рейсы, часто со старым подвижным составом.</string>
+    <string name="rarity_frequency_endangered">Исчезающий рейс, может быть отменён в ближайшее время.</string>
+    <string name="rarity_route_status_label">Статус маршрута</string>
+    <string name="rarity_route_stable">Стабильный</string>
+    <string name="rarity_route_at_risk">Под угрозой сокращения или замены</string>
+    <string name="rarity_route_seasonal">Сезонный</string>
+    <string name="rarity_board_value_label">Ценность маршрутной таблички</string>
+    <string name="rarity_board_value_low">Низкая</string>
+    <string name="rarity_board_value_medium">Средняя</string>
+    <string name="rarity_board_value_high">Высокая</string>
+    <string name="rarity_board_value_very_high">Очень высокая</string>
+    <string name="rarity_board_note_modern">Современный поезд с цифровыми экранами, пластиковые таблички уже не используются.</string>
+    <string name="rarity_board_note_mixed">Смешанный состав: где-то экраны, но пластиковые таблички ещё встречаются.</string>
+    <string name="rarity_board_note_classic">Классические вагоны с физическими пластиковыми табличками.</string>
+    <string name="rarity_board_note_legendary">Один из последних рейсов с настоящими пластиковыми табличками.</string>
+    <string name="rarity_intercity_note">Оценка редкости применяется к поездам PKP Intercity.</string>
+
+    <!-- Saved -->
+    <string name="saved_title">Избранное</string>
+    <string name="saved_headline">Ваши станции и маршруты</string>
+    <string name="saved_subtitle">Быстрый доступ к ежедневному маршруту, избранным станциям и оповещениям.</string>
+    <string name="saved_home_station">Домашняя станция</string>
+    <string name="saved_home_badge">Дом</string>
+    <string name="saved_favorite_stations">Избранные станции</string>
+    <string name="saved_routes">Сохранённые маршруты</string>
+    <string name="saved_smart_alerts">Умные оповещения</string>
+    <string name="saved_no_stations_title">Нет избранных станций</string>
+    <string name="saved_no_stations_message">Отметьте станцию звёздочкой на экране табло.</string>
+    <string name="saved_no_routes_title">Нет сохранённых маршрутов</string>
+    <string name="saved_no_routes_message">Сохраните маршрут в планировщике, чтобы он был под рукой.</string>
+    <string name="saved_no_alerts_message">Активных оповещений нет. Потяните табло вниз, чтобы смоделировать задержки и смену платформ.</string>
+    <string name="saved_set_home_cd">Сделать домашней</string>
+    <string name="saved_remove_cd">Удалить</string>
+
+    <!-- Alerts -->
+    <string name="alert_platform_change_title">Смена платформы</string>
+    <string name="alert_platform_change_message">%1$s теперь отправляется с платформы %2$s (была %3$s).</string>
+    <string name="alert_delay_title">Задержка</string>
+    <string name="alert_delay_message">%1$s задерживается на +%2$d мин.</string>
+    <string name="alert_cancellation_title">Отмена</string>
+    <string name="alert_cancellation_message">%1$s сегодня отменён. Проверьте альтернативы в планировщике.</string>
+    <string name="alert_info_title">Инфо</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_headline">Сделайте по-своему</string>
+    <string name="settings_subtitle">Тема и язык сохраняются на этом устройстве.</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная (OLED)</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_pl">Polski</string>
+    <string name="settings_language_ru">Русский</string>
+    <string name="settings_saved_note">Изменения сохраняются автоматически.</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_about_text">Portal Pasażera - современное табло, планировщик маршрутов и коллекционный гид по польским железным дорогам.</string>
+    <string name="settings_version">Версия %1$s · сборка %2$d</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Ближайшее отправление с домашней станции</string>
+    <string name="widget_loading">Загрузка ближайшего отправления…</string>
+    <string name="widget_no_departures">Нет отправлений</string>
+
+    <!-- Date & period navigation -->
+    <string name="board_date_yesterday">Вчера</string>
+    <string name="board_date_today">Сегодня</string>
+    <string name="board_date_tomorrow">Завтра</string>
+    <string name="board_prev_day_cd">Предыдущий день</string>
+    <string name="board_next_day_cd">Следующий день</string>
+    <string name="board_pick_date">Выбрать дату</string>
+    <string name="board_period_past">Ранее</string>
+    <string name="board_period_now">Сейчас</string>
+    <string name="board_period_future">Позже</string>
+    <string name="board_time_all_day">Любое время</string>
+
+    <!-- Archive statuses -->
+    <string name="status_departed">Отправился</string>
+    <string name="status_arrived">Прибыл</string>
+    <string name="status_departed_delayed">Отправился +%1$d мин</string>
+    <string name="status_arrived_delayed">Прибыл +%1$d мин</string>
+
+    <!-- Design style -->
+    <string name="settings_design">Дизайн</string>
+    <string name="settings_design_liquid">Liquid Glass</string>
+    <string name="settings_design_classic">Классический</string>
+    <string name="settings_design_liquid_desc">Полупрозрачные стеклянные карточки, мягкие градиенты и светящаяся рамка.</string>
+    <string name="settings_design_classic_desc">Плотные контрастные карточки классического стиля.</string>
+
+    <!-- Stop map -->
+    <string name="common_close">Закрыть</string>
+    <string name="stop_map_title">Остановки</string>
+    <string name="stop_map_travel_time_value">В пути %1$s</string>
+    <string name="stop_dwell">Стоянка %1$d мин</string>
+    <string name="stop_state_passed">Пройдена</string>
+    <string name="stop_state_current">Текущая</string>
+    <string name="stop_state_next">Следующая</string>
+    <string name="stop_state_planned">Запланирована</string>
+    <string name="stop_map_empty">Нет данных об остановках этого поезда.</string>
+    <plurals name="stop_map_stops_count">
+        <item quantity="one">%1$d остановка</item>
+        <item quantity="few">%1$d остановки</item>
+        <item quantity="many">%1$d остановок</item>
+        <item quantity="other">%1$d остановки</item>
+    </plurals>
+
+    <string name="settings_glass_notice_title">Liquid Glass отключён</string>
+    <string name="settings_glass_notice_message">Приложение несколько раз подряд упало при запуске с Liquid Glass, поэтому для стабильности включён классический дизайн.</string>
+
+    <string name="settings_changelog">Что нового</string>
+    <string name="changelog_120_title">Стекло, карты остановок и стабильность</string>
+    <string name="changelog_120_item_1">Обновлённый Liquid Glass с безопасным рендером размытия</string>
+    <string name="changelog_120_item_2">Карта остановок с полным маршрутом каждого поезда</string>
+    <string name="changelog_120_item_3">Расписание на весь день: прошедшие, текущие и будущие рейсы</string>
+    <string name="changelog_120_item_4">Интерфейс на польском, русском и английском</string>
+    <string name="changelog_110_title">Настройки и коллекционная информация</string>
+    <string name="changelog_110_item_1">Настройки темы, языка и стиля дизайна</string>
+    <string name="changelog_110_item_2">Фильтры операторов и гид по редкости Intercity</string>
+    <string name="changelog_110_item_3">Избранные станции, маршруты и умные оповещения</string>
+    <string name="changelog_100_title">Первый релиз</string>
+    <string name="changelog_100_item_1">Онлайн-табло, планировщик маршрутов и детали поездов</string>
+    <string name="changelog_100_item_2">Избранное, отсчёт на станции и виджет на главный экран</string>
+
+    <!-- Data source -->
+    <string name="data_source_live">LIVE</string>
+    <string name="data_source_cache">CACHE</string>
+    <string name="data_source_offline">OFFLINE</string>
+    <string name="data_source_no_source">NO SOURCE</string>
+    <string name="board_cache_hint">Сохранённое расписание</string>
+    <string name="board_offline_hint">Источник недоступен</string>
+    <string name="data_source_offline_title">Источник данных недоступен</string>
+    <string name="data_source_offline_message">Проверьте адрес источника и подключение, затем потяните для обновления.</string>
+    <string name="settings_data_source">Источник данных</string>
+    <string name="settings_data_source_configured">Адрес API: %1$s</string>
+    <string name="settings_data_source_not_configured">Не настроен - показываются локальные демо-данные.</string>
+    <string name="settings_data_source_hint">Задаётся свойством scheduleApiBaseUrl в Gradle (см. README).</string>
+    <string name="settings_data_source_adapter">Адаптер: %1$s</string>
+
+    <string name="platform_track_short">Платф. %1$s · путь %2$s</string>
+    <string name="track_prefix_short">Путь %1$s</string>
+    <string name="train_position_at">На станции %1$s</string>
+
+    <string name="board_period_all">Весь день</string>
+    <string name="board_empty_hint">В этом интервале нет рейсов. Попробуйте весь день, другую станцию Варшавы или следующий день.</string>
+    <string name="board_copy_diagnostics">Скопировать диагностику</string>
+
+    <!-- Sorting & company settings -->
+    <string name="board_sort_actual">По факту</string>
+    <string name="board_sort_schedule">По расписанию</string>
+    <string name="settings_trains_section">Табло и поезда</string>
+    <string name="settings_name_first">Сначала имя поезда</string>
+    <string name="settings_name_first_desc">напр. Kolberg · IC 35128/9</string>
+    <string name="settings_group_intercity">Группировать PKP Intercity</string>
+    <string name="settings_group_intercity_desc">IC, EIC, EIP, EC и TLK как один оператор</string>
+    <string name="settings_split_intercity">Разделять категории PKP Intercity</string>
+    <string name="settings_split_intercity_desc">Показывать IC / EIC / EIP / EC / TLK отдельно</string>
+    <string name="settings_company_limit">Поездов на компанию</string>
+    <string name="settings_company_limit_none">Без лимита</string>
+    <string name="settings_visible_companies">Видимые компании</string>
+    <string name="settings_companies_reset">Сброс</string>
+    <string name="delay_reason_label">Причина задержки</string>
+    <string name="delay_reason_unknown">Неизвестно</string>
+    <string name="nav_live_map">Карта</string>
+    <string name="map_title">Карта поездов</string>
+    <string name="map_station_note">Маркеры показывают станцию табло. Позиция состава неизвестна.</string>
+    <string name="map_all">Все поезда</string>
+    <string name="map_details">Детали поезда</string>
+    <string name="map_unavailable">Позиция недоступна</string>
+    <string name="map_country_speed">СТРАНА / СКОРОСТЬ</string>
+    <string name="map_next_stop">СЛЕДУЮЩАЯ ОСТАНОВКА</string>
+    <string name="map_stop_count">Пройдено %1$d / %2$d</string>
+    <string name="map_schedule_estimate">Прогресс рассчитан по расписанию</string>
+    <string name="map_live_label">Онлайн</string>
+    <string name="map_zoom_in">Приблизить</string>
+    <string name="map_zoom_out">Отдалить</string>
+    <string name="map_center">Центр карты</string>
+    <string name="map_search">Поиск</string>
+    <string name="map_filter">Фильтры</string>
+    <string name="map_delayed_only">Только с задержкой</string>
+    <string name="map_share">Поделиться</string>
+    <string name="settings_accent">Цвет оформления</string>
+    <string name="accent_cyan">Голубой</string>
+    <string name="accent_green">Зелёный</string>
+    <string name="accent_violet">Фиолетовый</string>
+    <string name="accent_blue">Синий</string>
+    <string name="accent_amber">Янтарный</string>
+    <string name="accent_rose">Розовый</string>
+    <string name="alert_channel">Уведомления о рейсах</string>
+    <string name="alert_platform">Перрон изменён на %1$s</string>
+    <string name="alert_departure">До отправления осталось не более 15 минут</string>
+    <string name="trip_actions">Действия с рейсом</string>
+    <string name="track_trip">Отслеживать рейс</string>
+    <string name="stop_tracking">Не отслеживать</string>
+    <string name="share_trip">Поделиться</string>
+    <string name="share_delay">Задержка</string>
+    <string name="share_platform">Перрон</string>
+    <string name="share_scheduled">По расписанию</string>
+    <string name="share_actual">Фактически</string>
+    <string name="planner_error">Поиск маршрута недоступен</string>
+    <string name="planner_tight_transfer">Мало времени на пересадку: менее 5 мин</string>
+    <string name="widget_refresh">Обновить</string>
+    <string name="widget_updated">Обновлено в %1$s</string>
+    <string name="widget_offline">Нет соединения</string>
+    <string name="widget_no_home">Выберите домашнюю станцию</string>
+</resources>
+
+
+
+

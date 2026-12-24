@@ -1,12 +1,13 @@
 package com.portalpasazera.ui.screens
 
-import android.graphics.Bitmap
-import android.graphics.Canvas as NativeCanvas
-import android.graphics.Paint
+import org.maplibre.android.style.layers.CircleLayer
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import com.portalpasazera.ui.components.rememberTrackingAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -51,25 +52,21 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.Style
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.annotations.MarkerOptions
-import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.annotations.Marker
 import org.maplibre.android.camera.CameraUpdateFactory
 import java.time.Instant
 import kotlin.math.*
 
 private fun cell(p: MapPoint, zoom: Double): Pair<Int, Int> {
-    val scale = 256.0 * 2.0.pow(zoom) / 58.0
+    val scale = 256.0 * 2.0.pow(zoom) / 22.0
     val s = sin(Math.toRadians(p.lat.coerceIn(-85.0, 85.0)))
     return floor((p.lon+180)/360*scale).toInt() to
         floor((0.5-ln((1+s)/(1-s))/(4*Math.PI))*scale).toInt()
 }
 
 @Composable
-fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
+fun LiveMapScreen(viewModel: AppViewModel, onSettings: () -> Unit, onTrainClick: (String) -> Unit) {
     val context = LocalContext.current
     val mapStyle = remember(context) {
         context.assets.open("map-dark.json").bufferedReader().use { it.readText() }
@@ -82,6 +79,18 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
         MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true)).also { it.onCreate(null) }
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    val station = board.selectedStation
+    val hasStation = station.latitude != null && station.longitude != null
+    var lat by rememberSaveable { mutableDoubleStateOf(if (hasStation) station.latitude!! else 52.1) }
+    var lon by rememberSaveable { mutableDoubleStateOf(if (hasStation) station.longitude!! else 19.4) }
+    var zoom by rememberSaveable { mutableDoubleStateOf(if (hasStation) 11.0 else 6.5) }
+    val (locating, locate) = locationAction { fix ->
+        val point = LatLng(fix.latitude, fix.longitude)
+        map?.style?.getSourceAs<GeoJsonSource>("position")?.setGeoJson(
+            """{"type":"Point","coordinates":[${fix.longitude},${fix.latitude}]}"""
+        )
+        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(point, if (fix.accuracy > 1000) 11.0 else 14.0))
+    }
     var ready by remember { mutableStateOf(false) }
     var viewport by remember { mutableStateOf<MapViewport?>(null) }
     val cache = remember { LinkedHashMap<MapViewport, List<MapSegment>>() }
@@ -91,7 +100,12 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
     val mapHaze = remember { HazeState() }
     var bounds by remember { mutableStateOf(Offset.Zero to IntSize.Zero) }
     var sheetId by remember { mutableStateOf<String?>(null) }
-    var routeId by remember { mutableStateOf<String?>(null) }
+    val routeId = sheetId
+    var following by remember { mutableStateOf(false) }
+    var selectedSegment by remember { mutableStateOf<MapSegment?>(null) }
+    val tracking = rememberTrackingAction(viewModel)
+    val tracked by viewModel.trackedTrips.collectAsStateWithLifecycle()
+    var trackedOnly by remember { mutableStateOf(false) }
     var routePaths by remember { mutableStateOf<List<List<MapPoint>>>(emptyList()) }
     var choices by remember { mutableStateOf<List<TrainService>>(emptyList()) }
     var search by remember { mutableStateOf(false) }
@@ -100,9 +114,12 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
     var filters by remember { mutableStateOf(false) }
 
     val glass = com.portalpasazera.ui.theme.PortalTheme.isGlass && com.portalpasazera.ui.components.GlassEffects.canBlur()
+    var capturing by remember { mutableStateOf(false) }
     fun capture() {
-        if (!glass) return
-        mapView.post {
+        if (!glass || capturing || !mapView.isAttachedToWindow) return
+        capturing = true
+        mapView.postDelayed({
+            capturing = false
             fun texture(v: View): TextureView? {
                 if (v is TextureView) return v
                 if (v is ViewGroup) for (i in 0 until v.childCount) texture(v.getChildAt(i))?.let { return it }
@@ -111,7 +128,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
             val t = texture(mapView)
             if (mapView.isAttachedToWindow && t != null && t.isAvailable && t.width > 1 && t.height > 1)
                 runCatching { t.getBitmap(t.width/2, t.height/2)?.asImageBitmap() }.getOrNull()?.let { backdrop = it }
-        }
+        }, 180L)
     }
     DisposableEffect(mapView, owner) {
         val observer = LifecycleEventObserver { _, e ->
@@ -136,33 +153,53 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
         mapView.addOnDidFinishRenderingMapListener(listener)
         onDispose { mapView.removeOnDidFinishRenderingMapListener(listener) }
     }
-    LaunchedEffect(mapView) {
+    DisposableEffect(mapView) {
+        var disposed = false
+        var removeListener: () -> Unit = {}
         mapView.getMapAsync { m ->
+            if (disposed) return@getMapAsync
             map = m
             fun updateViewport() {
+                if (disposed || !ready) return
+                val camera = m.cameraPosition
+                camera.target?.let { lat = it.latitude; lon = it.longitude }
+                zoom = camera.zoom
                 val b = m.projection.visibleRegion.latLngBounds
                 viewport = MapViewport(b.latitudeSouth, b.longitudeEast, b.latitudeNorth, b.longitudeWest, m.cameraPosition.zoom)
                 capture()
             }
             m.setStyle(Style.Builder().fromJson(mapStyle)) {
-                it.addSource(GeoJsonSource("rail-lines"))
-                it.addLayer(LineLayer("rail-lines-layer", "rail-lines").withProperties(PropertyFactory.lineColor("#34D399"), PropertyFactory.lineWidth(3f)))
-                it.addSource(GeoJsonSource("selected-lines"))
-                it.addLayer(LineLayer("selected-lines-layer", "selected-lines").withProperties(PropertyFactory.lineColor("#34d399"), PropertyFactory.lineWidth(6f)))
+                if (disposed) return@setStyle
+                it.installRailLayers()
+                it.addSource(GeoJsonSource("position"))
+                it.addLayer(CircleLayer("position-dot", "position").withProperties(
+                    PropertyFactory.circleColor("#358AFF"), PropertyFactory.circleRadius(7f),
+                    PropertyFactory.circleStrokeColor("#FFFFFF"), PropertyFactory.circleStrokeWidth(2.5f)))
                 ready = true
-                // Initial camera is a geographic overview of Poland.
-                m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(52.23, 21.01), 11.0))
+                // Restore the last camera, initially centered on the board station when available.
+                m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom))
                 updateViewport()
             }
-            m.addOnCameraIdleListener { updateViewport() }
+            val idle = MapLibreMap.OnCameraIdleListener { updateViewport() }
+            m.addOnCameraIdleListener(idle)
+            removeListener = { m.removeOnCameraIdleListener(idle) }
         }
+        onDispose { disposed = true; removeListener() }
     }
-    LaunchedEffect(viewport) {
-        val area = viewport ?: return@LaunchedEffect
+    LaunchedEffect(if (following) null else viewport, following) {
+        if (viewport == null) return@LaunchedEffect
         kotlinx.coroutines.delay(350)
         while (true) {
+            val area = viewport ?: break
             try {
-                segments = MapTrips.fetch(area)
+                // The rail level keeps local trains while avoiding city-wide bus and tram traffic.
+                val railArea = area.copy(zoom = area.zoom.coerceAtMost(8.0))
+                segments = try {
+                    MapTrips.fetch(railArea)
+                } catch (e: IllegalStateException) {
+                    if (railArea.zoom < 7.0) throw e
+                    MapTrips.fetch(railArea.copy(zoom = 6.0))
+                }
                 cache[area] = segments
                 if (cache.size > 8) cache.remove(cache.keys.first())
                 feed = DataSourceStatus.LIVE
@@ -175,31 +212,39 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
         }
     }
     var tick by remember { mutableLongStateOf(Instant.now().epochSecond) }
-    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(15_000); tick = Instant.now().epochSecond } }
-    val active = remember(segments, tick, delayedOnly) {
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(5_000); tick = Instant.now().epochSecond } }
+    val filtered = remember(segments, tracked, delayedOnly, trackedOnly) {
+        segments.filter { part ->
+            (!delayedOnly || part.train.delayMinutes > 0) &&
+                (!trackedOnly || tracked.any { it.id == part.train.id && it.date == part.train.serviceDate })
+        }
+    }
+    val active = remember(filtered, tick, selectedSegment) {
         val now = Instant.ofEpochSecond(tick)
-        segments.groupBy { it.train.id }.values.mapNotNull { parts ->
+        (filtered + listOfNotNull(selectedSegment)).groupBy { it.train.id }.values.mapNotNull { parts ->
             parts.firstNotNullOfOrNull { s -> s.estimate(now)?.let { it to s } }
                 ?: if (now >= parts.minOf { it.departure } && now <= parts.maxOf { it.arrival }) {
                     val previous = parts.filter { it.arrival <= now }.maxByOrNull { it.arrival }
                     previous?.let { it.path.last() to it }
                 } else null
         }
-            .filter { !delayedOnly || it.second.train.delayMinutes > 0 }
     }
-    val clusters = remember(active, viewport?.zoom?.toInt()) {
-        active.groupBy { cell(it.first, (viewport?.zoom ?: 9.0).toInt().toDouble()) }
+    val groups = remember(active, zoom, routeId) {
+        if (zoom >= 10.0) active.map { listOf(it) }
+        else active.filterNot { it.second.train.id == routeId }
+            .groupBy { cell(it.first, zoom) }.values.toList() +
+            active.filter { it.second.train.id == routeId }.map { listOf(it) }
     }
-    val markers = remember { mutableListOf<Marker>() }
     LaunchedEffect(routeId) {
-        routePaths = emptyList()
-        val id = routeId ?: return@LaunchedEffect
+        val id = routeId
+        routePaths = segments.filter { it.train.id == id }.map { it.path }
+        if (id == null) return@LaunchedEffect
         try {
-            routePaths = MapTrips.routeGeometry(id)
+            MapTrips.routeGeometry(id).takeIf { it.isNotEmpty() }?.let { routePaths = it }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Exception) { /* Keep the available map segments. */ }
     }
-    LaunchedEffect(map, ready, segments, routeId, routePaths) {
+    LaunchedEffect(map, ready, filtered, routeId, routePaths) {
         val style = map?.style ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
         val (allLines, selectedLines) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -216,56 +261,68 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
                 }
                 append("]}")
             }
-            geoJson(segments.map { it.path }) to geoJson(routePaths.ifEmpty {
+            geoJson(filtered.map { it.path }) to geoJson(routePaths.ifEmpty {
                 segments.filter { it.train.id == routeId }.map { it.path }
             })
         }
         style.getSourceAs<GeoJsonSource>("rail-lines")?.setGeoJson(allLines)
         style.getSourceAs<GeoJsonSource>("selected-lines")?.setGeoJson(selectedLines)
     }
-    LaunchedEffect(map, ready, clusters) {
-        val m = map ?: return@LaunchedEffect
-        if (!ready) return@LaunchedEffect
-        markers.forEach { m.removeMarker(it) }
-        markers.clear()
-        val markerTrains = mutableMapOf<Long, List<TrainService>>()
-        clusters.values.forEach { group ->
-            val (point, segment) = group.first()
-            val bitmap = Bitmap.createBitmap(84, 84, Bitmap.Config.ARGB_8888)
-            val canvas = NativeCanvas(bitmap)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            val a = segment.path.first(); val b = segment.path.last()
-            val angle = Math.toDegrees(atan2(-(b.lat-a.lat), (b.lon-a.lon)*cos(Math.toRadians(point.lat)))).toFloat()
-            canvas.save()
-            canvas.rotate(angle, 42f, 42f)
-            paint.color = 0xff0b0f12.toInt()
-            canvas.drawRoundRect(12f, 28f, 72f, 56f, 12f, 12f, paint)
-            paint.color = if (group.any { it.second.train.delayMinutes > 0 }) 0xffffc857.toInt() else 0xff34d399.toInt()
-            canvas.drawRoundRect(15f, 31f, 69f, 53f, 9f, 9f, paint)
-            paint.color = 0xff176c53.toInt()
-            if (group.size == 1) {
-                canvas.drawRect(31f, 31f, 33f, 53f, paint)
-                canvas.drawRect(49f, 31f, 51f, 53f, paint)
-            } else {
-                paint.textSize = 19f; paint.textAlign = Paint.Align.CENTER
-                canvas.drawText(group.size.toString(), 42f, 48f, paint)
+    fun open(train: TrainService) {
+        selectedSegment = active.find { it.second.train.id == train.id }?.second
+        viewModel.selectMapTrain(train)
+        sheetId = train.id
+        following = false
+        viewModel.enrichMapTrain()
+    }
+    fun close() {
+        sheetId = null
+        selectedSegment = null
+        following = false
+    }
+    val selectedVehicle = active.find { it.second.train.id == routeId }
+    val selectedPoint = selectedVehicle?.first
+    val section = selectedVehicle?.second?.takeIf {
+        tick >= it.departure.epochSecond && tick < it.arrival.epochSecond &&
+            it.train.status != ServiceStatus.CANCELLED
+    }
+    val speed = remember(section) {
+        section?.let { sectionSpeedKmh(it.path, it.departure, it.arrival) }
+    }
+    LaunchedEffect(routeId, following, if (following) selectedPoint else null) {
+        val camera = map ?: return@LaunchedEffect
+        val point = selectedPoint ?: return@LaunchedEffect
+        val pos = camera.projection.toScreenLocation(LatLng(point.lat, point.lon))
+        pos.y += mapView.height * .19f
+        camera.animateCamera(CameraUpdateFactory.newLatLng(camera.projection.fromScreenLocation(pos)), 340)
+    }
+    val visibleGroups by rememberUpdatedState(groups)
+    DisposableEffect(map, ready) {
+        val camera = map
+        val listener = MapLibreMap.OnMapClickListener { target ->
+            if (camera == null || !ready) return@OnMapClickListener false
+            val projection = camera.projection
+            val tap = projection.toScreenLocation(target)
+            val hits = visibleGroups.mapNotNull { group ->
+                val point = group.first().first
+                val p = projection.toScreenLocation(LatLng(point.lat, point.lon))
+                val distance = hypot(p.x - tap.x, p.y - tap.y) / context.resources.displayMetrics.density
+                if (distance <= 20f) distance to group else null
+            }.sortedBy { it.first }
+            val hit = hits.firstOrNull() ?: return@OnMapClickListener false
+            val point = hit.second.first().first
+            val trains = hits.takeWhile { it.first <= hit.first + 3f }
+                .flatMap { it.second }.map { it.second.train }.distinctBy { it.id }
+            when {
+                trains.size == 1 -> open(trains.first())
+                camera.cameraPosition.zoom < 14 -> camera.animateCamera(
+                    CameraUpdateFactory.newLatLngZoom(LatLng(point.lat, point.lon), camera.cameraPosition.zoom + 2))
+                else -> choices = trains
             }
-            canvas.restore()
-            val marker = m.addMarker(MarkerOptions().position(LatLng(point.lat, point.lon))
-                .icon(IconFactory.getInstance(context).fromBitmap(bitmap)))
-            markers.add(marker)
-            markerTrains[marker.id] = group.map { it.second.train }.distinctBy { it.id }
-        }
-        m.setOnMarkerClickListener { marker ->
-            val trains = markerTrains[marker.id].orEmpty()
-            if (trains.size == 1) {
-                viewModel.selectMapTrain(trains.first())
-                sheetId = trains.first().id
-                routeId = trains.first().id
-                viewModel.enrichMapTrain()
-            } else choices = trains
             true
         }
+        if (ready) camera?.addOnMapClickListener(listener)
+        onDispose { if (ready) camera?.removeOnMapClickListener(listener) }
     }
     Box(Modifier.fillMaxSize()) {
         backdrop?.let { bitmap ->
@@ -275,40 +332,51 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
         }
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()
             .onGloballyPositioned { bounds = it.positionInRoot() to it.size })
+        if (ready) map?.let { TrainOverlay(it, groups, routeId) }
         MapGlass(if (backdrop != null && glass) mapHaze else null, Modifier.align(Alignment.TopEnd).padding(12.dp)) {
-            Text("●  " + when (feed) {
-                DataSourceStatus.LIVE -> stringResource(R.string.map_live_label)
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val led = if (feed == DataSourceStatus.LIVE) Color(0xff34d399) else Color(0xffffc857)
+                Box(Modifier.size(16.dp).background(led.copy(alpha = .14f), CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(8.dp).background(led, CircleShape))
+                }
+                Text(when (feed) {
+                DataSourceStatus.LIVE -> stringResource(R.string.map_live_label) + "  ·  " + active.size
                 DataSourceStatus.CACHE -> stringResource(R.string.data_source_cache)
                 else -> stringResource(R.string.map_unavailable)
             },
-                Modifier.padding(horizontal = 16.dp, vertical = 10.dp), color = Color(0xff34d399))
+                color = Color.White, style = MaterialTheme.typography.titleMedium)
+            }
         }
         Column(Modifier.align(Alignment.TopStart).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple(Icons.Rounded.Search, R.string.map_search, 2),
                 Triple(Icons.Rounded.FilterList, R.string.map_filter, 3),
-                Triple(Icons.Rounded.Add, R.string.map_zoom_in, 1),
-                Triple(Icons.Rounded.Remove, R.string.map_zoom_out, -1),
-                Triple(Icons.Rounded.MyLocation, R.string.map_center, 0)
+                Triple(Icons.Rounded.NotificationsNone, R.string.saved_smart_alerts, 4),
+                Triple(Icons.Rounded.Navigation, R.string.loc_me, 0),
+                Triple(Icons.Rounded.Settings, R.string.nav_settings, 5)
             ).forEach { (icon, label, action) ->
                 MapGlass(if (backdrop != null && glass) mapHaze else null) {
-                    IconButton(onClick = {
+                    IconButton(enabled = action != 0 || (ready && !locating), onClick = {
                         when (action) {
                             2 -> search = true
                             3 -> filters = true
-                            0 -> map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(52.23, 21.01), 11.0))
+                            4 -> trackedOnly = !trackedOnly
+                            5 -> onSettings()
+                            0 -> locate()
                             else -> map?.animateCamera(CameraUpdateFactory.zoomBy(action.toDouble()))
                         }
-                    }) { Icon(icon, stringResource(label)) }
+                    }) {
+                        if (action == 0 && locating) CircularProgressIndicator(Modifier.size(21.dp), strokeWidth = 2.dp)
+                        else Icon(icon, stringResource(label), tint = if (action == 0 || (action == 3 && delayedOnly) || (action == 4 && trackedOnly)) Color(0xff34d399) else Color.White)
+                    }
                 }
             }
         }
-        Text(stringResource(R.string.map_schedule_estimate), Modifier.align(Alignment.BottomCenter)
+        Text(stringResource(if (trackedOnly && filtered.isEmpty()) R.string.no_visible_tracked else R.string.map_schedule_estimate), Modifier.align(Alignment.BottomCenter)
             .padding(bottom = 26.dp).background(Color(0xff13191e), CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
             color = Color(0xffb5c2c9), style = MaterialTheme.typography.labelSmall)
-    }
-    fun open(train: TrainService) {
-        viewModel.selectMapTrain(train); sheetId = train.id; routeId = train.id; viewModel.enrichMapTrain()
     }
     if (choices.isNotEmpty()) MapTrainChoices(choices, { choices = emptyList() }) { train ->
         choices = emptyList()
@@ -318,7 +386,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
         text = { Column {
             OutlinedTextField(query, { query = it }, singleLine = true)
             LazyColumn(Modifier.heightIn(max = 260.dp)) {
-                items(segments.map { it.train }.distinctBy { it.id }.filter {
+                items(filtered.map { it.train }.distinctBy { it.id }.filter {
                     it.title.contains(query, true) || it.destination.name.contains(query, true)
                 }) { t -> TextButton(onClick = { search = false; open(t) }) { Text(t.title + " · " + t.destination.name) } }
             }
@@ -329,7 +397,11 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
             Switch(delayedOnly, { delayedOnly = it })
         } }, confirmButton = { TextButton(onClick = { filters = false }) { Text(stringResource(R.string.common_back)) } })
     selectedTrain?.takeIf { it.id == sheetId }?.let { train ->
-        TrainMapSheet(train, onDismiss = { sheetId = null }, onDetails = { sheetId = null; onTrainClick(train.id) }, backdrop = backdrop.takeIf { glass })
+        TrainMapSheet(train, tick, speed, onDismiss = { close() },
+            onDetails = { close(); onTrainClick(train.id) }, backdrop = backdrop.takeIf { glass },
+            tracked = tracked.any { it.id == train.id && it.date == train.serviceDate },
+            track = { tracking(train) }, following = following,
+            follow = if (selectedPoint != null) ({ following = !following }) else null)
     }
 }
 
@@ -371,8 +443,9 @@ private fun MapTrainChoices(trains: List<TrainService>, dismiss: () -> Unit, sel
 /** Samples the rendered map texture at the control position. Falls back to an opaque scrim. */
 @Composable
 private fun MapGlass(state: HazeState?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.clip(CircleShape)) {
-        Box(Modifier.matchParentSize().portalHaze(state))
+    Box(modifier.clip(CircleShape).border(.7.dp, Color.White.copy(alpha = .14f), CircleShape)) {
+        Box(Modifier.matchParentSize().then(if (state != null) Modifier.refractedGlass(999.dp) else Modifier)
+            .portalHaze(state, tint = Color(0xff171e2b)).background(Color(0x44101622)))
         androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
     }
 }

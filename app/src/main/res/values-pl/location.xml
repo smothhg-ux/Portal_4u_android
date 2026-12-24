@@ -1,0 +1,6 @@
+<resources>
+    <string name="loc_me">Moja lokalizacja</string>
+    <string name="loc_denied">Zezwól na lokalizację w ustawieniach aplikacji</string>
+    <string name="loc_off">Włącz lokalizację w telefonie</string>
+    <string name="loc_missing">Brak lokalizacji. Spróbuj ponownie na zewnątrz.</string>
+</resources>

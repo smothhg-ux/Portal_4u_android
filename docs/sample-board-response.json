@@ -1,0 +1,259 @@
+{
+  "station": {
+    "id": "waw-c",
+    "name": "Warszawa Centralna",
+    "city": "Warszawa"
+  },
+  "date": "2026-12-18",
+  "direction": "departures",
+  "generatedAt": "2026-12-18T09:10:00Z",
+  "services": [
+    {
+      "id": "ic-3520-20261218",
+      "number": "3520",
+      "name": "Tatry",
+      "category": "IC",
+      "carrier": {
+        "id": "pkp",
+        "name": "PKP Intercity",
+        "shortName": "PKP IC"
+      },
+      "origin": {
+        "id": "waw-c",
+        "name": "Warszawa Centralna",
+        "city": "Warszawa"
+      },
+      "destination": {
+        "id": "krk",
+        "name": "Kraków Główny",
+        "city": "Kraków"
+      },
+      "scheduledTime": "10:20",
+      "actualTime": "10:27",
+      "platform": "4",
+      "platformChanged": true,
+      "delayMinutes": 7,
+      "status": "DELAYED",
+      "via": [
+        "Warszawa Zachodnia",
+        "Częstochowa"
+      ],
+      "stops": [
+        {
+          "station": {
+            "id": "waw-c",
+            "name": "Warszawa Centralna",
+            "city": "Warszawa"
+          },
+          "scheduledArrival": null,
+          "scheduledDeparture": "10:20",
+          "actualArrival": null,
+          "actualDeparture": "10:27",
+          "platform": "4",
+          "track": "1",
+          "platformChanged": true
+        },
+        {
+          "station": {
+            "id": "waw-z",
+            "name": "Warszawa Zachodnia",
+            "city": "Warszawa"
+          },
+          "scheduledArrival": "10:32",
+          "scheduledDeparture": "10:34",
+          "actualArrival": "10:39",
+          "actualDeparture": "10:41",
+          "platform": "3",
+          "platformChanged": false
+        },
+        {
+          "station": {
+            "id": "czs",
+            "name": "Częstochowa",
+            "city": "Częstochowa"
+          },
+          "scheduledArrival": "12:10",
+          "scheduledDeparture": "12:12",
+          "actualArrival": "12:17",
+          "actualDeparture": "12:19",
+          "platform": "2",
+          "platformChanged": false
+        },
+        {
+          "station": {
+            "id": "krk",
+            "name": "Kraków Główny",
+            "city": "Kraków"
+          },
+          "scheduledArrival": "12:52",
+          "scheduledDeparture": null,
+          "actualArrival": "12:59",
+          "actualDeparture": null,
+          "platform": "1",
+          "platformChanged": false
+        }
+      ],
+      "alerts": [
+        {
+          "description": "Awaria infrastruktury kolejowej"
+        }
+      ]
+    },
+    {
+      "id": "tlk-38110-20261218",
+      "number": "38110",
+      "name": "Małopolska",
+      "category": "TLK",
+      "carrier": {
+        "id": "pkp",
+        "name": "PKP Intercity",
+        "shortName": "PKP IC"
+      },
+      "origin": {
+        "id": "waw-c",
+        "name": "Warszawa Centralna",
+        "city": "Warszawa"
+      },
+      "destination": {
+        "id": "krk",
+        "name": "Kraków Główny",
+        "city": "Kraków"
+      },
+      "scheduledTime": "11:05",
+      "actualTime": "11:05",
+      "platform": "6",
+      "platformChanged": false,
+      "delayMinutes": 0,
+      "status": "ON_TIME",
+      "via": [
+        "Kielce"
+      ],
+      "stops": [
+        {
+          "station": {
+            "id": "waw-c",
+            "name": "Warszawa Centralna",
+            "city": "Warszawa"
+          },
+          "scheduledArrival": null,
+          "scheduledDeparture": "11:05",
+          "actualArrival": null,
+          "actualDeparture": "11:05",
+          "platform": "6",
+          "platformChanged": false
+        },
+        {
+          "station": {
+            "id": "kil",
+            "name": "Kielce",
+            "city": "Kielce"
+          },
+          "scheduledArrival": "13:20",
+          "scheduledDeparture": "13:25",
+          "actualArrival": "13:20",
+          "actualDeparture": "13:25",
+          "platform": "2",
+          "platformChanged": false
+        },
+        {
+          "station": {
+            "id": "krk",
+            "name": "Kraków Główny",
+            "city": "Kraków"
+          },
+          "scheduledArrival": "15:40",
+          "scheduledDeparture": null,
+          "actualArrival": "15:40",
+          "actualDeparture": null,
+          "platform": "3",
+          "platformChanged": false
+        }
+      ],
+      "delayReason": "Wymiana taboru"
+    },
+    {
+      "id": "regio-51441-20261218",
+      "number": "R 51441",
+      "name": null,
+      "category": "REGIO",
+      "carrier": {
+        "id": "pr",
+        "name": "POLREGIO",
+        "shortName": "POLREGIO"
+      },
+      "origin": {
+        "id": "waw-w",
+        "name": "Warszawa Wschodnia",
+        "city": "Warszawa"
+      },
+      "destination": {
+        "id": "skr",
+        "name": "Skierniewice",
+        "city": "Skierniewice"
+      },
+      "scheduledTime": "10:44",
+      "actualTime": "10:44",
+      "platform": "2",
+      "platformChanged": false,
+      "delayMinutes": 0,
+      "status": "ON_TIME",
+      "via": [
+        "Warszawa Śródmieście"
+      ],
+      "stops": [
+        {
+          "station": {
+            "id": "waw-w",
+            "name": "Warszawa Wschodnia",
+            "city": "Warszawa"
+          },
+          "scheduledArrival": null,
+          "scheduledDeparture": "10:30",
+          "actualArrival": null,
+          "actualDeparture": "10:30",
+          "platform": "2",
+          "platformChanged": false
+        },
+        {
+          "station": {
+            "id": "waw-c",
+            "name": "Warszawa Centralna",
+            "city": "Warszawa"
+          },
+          "scheduledArrival": "10:40",
+          "scheduledDeparture": "10:44",
+          "actualArrival": "10:40",
+          "actualDeparture": "10:44",
+          "platform": "2",
+          "platformChanged": false
+        },
+        {
+          "station": {
+            "id": "waw-z",
+            "name": "Warszawa Zachodnia",
+            "city": "Warszawa"
+          },
+          "scheduledArrival": "10:52",
+          "scheduledDeparture": "10:54",
+          "actualArrival": "10:52",
+          "actualDeparture": "10:54",
+          "platform": "5",
+          "platformChanged": false
+        },
+        {
+          "station": {
+            "id": "skr",
+            "name": "Skierniewice",
+            "city": "Skierniewice"
+          },
+          "scheduledArrival": "11:35",
+          "scheduledDeparture": null,
+          "actualArrival": "11:35",
+          "actualDeparture": null,
+          "platform": "1",
+          "platformChanged": false
+        }
+      ]
+    }
+  ]
+}

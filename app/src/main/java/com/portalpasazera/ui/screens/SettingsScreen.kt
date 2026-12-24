@@ -42,6 +42,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -172,10 +174,10 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             PortalCard(Modifier.padding(horizontal = 16.dp)) {
                 SettingsOptionRow(stringResource(R.string.settings_design_liquid), designStyle == DesignStyle.LIQUID_GLASS,
-                    { settings.setDesignStyle(DesignStyle.LIQUID_GLASS) }, subtitle = stringResource(R.string.settings_design_liquid_desc))
+                    { settings.setDesignStyle(DesignStyle.LIQUID_GLASS) }, icon = Icons.Rounded.BlurOn, subtitle = stringResource(R.string.settings_design_liquid_desc))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SettingsOptionRow(stringResource(R.string.settings_design_classic), designStyle == DesignStyle.CLASSIC,
-                    { settings.setDesignStyle(DesignStyle.CLASSIC) }, subtitle = stringResource(R.string.settings_design_classic_desc))
+                    { settings.setDesignStyle(DesignStyle.CLASSIC) }, icon = Icons.Rounded.Dashboard, subtitle = stringResource(R.string.settings_design_classic_desc))
             }
             Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_accent))
@@ -473,8 +475,9 @@ private fun SettingsOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.09f) else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 12.dp),
+            .padding(start = 18.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {

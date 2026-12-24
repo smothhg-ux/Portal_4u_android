@@ -18,7 +18,9 @@ import androidx.compose.ui.unit.sp
 
 object Grid {
     val edge = 16.dp
-    val listEnd = 16.dp
+    val listEnd: androidx.compose.ui.unit.Dp
+        @Composable get() = if (com.portalpasazera.ui.theme.PortalTheme.isGlass)
+            100.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 16.dp
     val radius = 20.dp
 }
 
@@ -26,18 +28,20 @@ object Grid {
 fun PageHeading(icon: ImageVector, title: Int, headline: Int, detail: Int) {
     val palette = MaterialTheme.colorScheme
     CompositionLocalProvider(LocalContentColor provides palette.onSurface) {
-        Column(Modifier.fillMaxWidth().portalHaze(LocalHazeState.current, tint = palette.surface)
-            .padding(Grid.edge), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, null, Modifier.size(32.dp).clip(CircleShape).background(palette.primaryContainer)
-                    .padding(6.dp), tint = palette.onPrimaryContainer)
-                Text(stringResource(title), style = MaterialTheme.typography.labelLarge, color = palette.primary)
+        val glass = com.portalpasazera.ui.theme.PortalTheme.isGlass
+        Row(Modifier.fillMaxWidth().padding(horizontal = Grid.edge, vertical = if (glass) 18.dp else 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(if (glass) 50.dp else 40.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(if (glass) 18.dp else 9.dp))
+                .background(palette.primary).padding(10.dp), tint = palette.onPrimary)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(stringResource(title), style = if (glass) MaterialTheme.typography.headlineMedium
+                    else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(stringResource(detail), style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant)
             }
-            Text(stringResource(headline), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium, color = palette.onSurfaceVariant)
         }
     }
-    Spacer(Modifier.height(Grid.edge))
+    Spacer(Modifier.height(4.dp))
 }
 
 @Composable

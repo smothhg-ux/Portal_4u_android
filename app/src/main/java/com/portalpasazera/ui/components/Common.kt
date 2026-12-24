@@ -436,7 +436,7 @@ fun Modifier.portalHaze(state: HazeState?, radius: androidx.compose.ui.unit.Dp =
             backgroundColor = if (tint.red > 0.65f) Color(0xFFF4F6FA) else Color(0xFF0B0F12),
             blurRadius = radius,
             noiseFactor = 0.04f,
-            tints = listOf(HazeTint(tint.copy(alpha = 0.58f))),
+            tints = listOf(HazeTint(tint.copy(alpha = 0.46f))),
             fallbackTint = HazeTint(tint)
         ))
     } catch (_: RuntimeException) {
@@ -477,9 +477,21 @@ fun PortalBackground(
 ) {
     val isGlass = PortalTheme.isGlass
     val dark = PortalTheme.isDark
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.DisposableEffect(lifecycle, isGlass) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                context.getSystemService(android.hardware.SensorManager::class.java)?.let(GlassLight::start)
+            }
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) GlassLight.stop()
+        }
+        if (isGlass && GlassEffects.canBlur()) lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); GlassLight.stop() }
+    }
     val ruleColor = MaterialTheme.colorScheme.outlineVariant
     val base = MaterialTheme.colorScheme.background
-    val orbA = Color(0xFF34D399).copy(alpha = if (dark) 0.08f else 0.06f)
+    val orbA = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.08f else 0.06f)
     val orbB = (if (dark) Color(0xFF0F5A4A) else Color(0xFF34D399))
         .copy(alpha = if (dark) 0.06f else 0.08f)
     val orbC = (if (dark) Color(0xFFFFB443) else Color(0xFFFFB443))
@@ -497,10 +509,16 @@ fun PortalBackground(
                         drawLine(ruleColor, Offset(0f, 0f), Offset(size.width, 0f), 1f)
                         return@drawBehind
                     }
-                    drawAmbientOrb(orbA, centerX = 0.08f, centerY = 0.02f, radiusFactor = 0.95f)
-                    drawAmbientOrb(orbB, centerX = 1.0f, centerY = 0.18f, radiusFactor = 0.85f)
+                    drawAmbientOrb(orbA, centerX = 0.86f, centerY = 0.11f, radiusFactor = 0.95f)
+                    drawAmbientOrb(orbB, centerX = 0.05f, centerY = 0.45f, radiusFactor = 0.85f)
                     drawAmbientOrb(orbC, centerX = 0.45f, centerY = 0.70f, radiusFactor = 0.75f)
-                    // Gentle top light so the glass has something to refract.
+                    // Reflections on the background only.
+                    for (i in 0..2) {
+                        val start = Offset(-size.width * .2f, size.height * (.36f + i * .22f))
+                        val end = Offset(size.width * 1.15f, start.y - size.width * .48f)
+                        drawLine(if (i == 1) orbC else orbA, start, end, 2.dp.toPx())
+                        drawLine(orbA, start + Offset(0f, 9.dp.toPx()), end + Offset(0f, 9.dp.toPx()), .65.dp.toPx())
+                    }
                     drawRect(
                         brush = Brush.verticalGradient(
                             0f to if (dark) Color.White.copy(alpha = 0.0f) else Color.White.copy(alpha = 0.22f),
@@ -562,6 +580,7 @@ fun PortalCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     if (!PortalTheme.isGlass) {
+        val classicShape = RoundedCornerShape(10.dp)
         val colors = CardDefaults.cardColors(
             containerColor = tint ?: scheme.surface,
             contentColor = contentColor
@@ -570,16 +589,16 @@ fun PortalCard(
         if (onClick != null) {
             Card(
                 onClick = onClick,
-                modifier = modifier.border(0.75.dp, scheme.outlineVariant, shape),
-                shape = shape,
+                modifier = modifier.border(0.75.dp, scheme.outlineVariant, classicShape),
+                shape = classicShape,
                 colors = colors,
                 elevation = elevation,
                 content = content
             )
         } else {
             Card(
-                modifier = modifier.border(0.75.dp, scheme.outlineVariant, shape),
-                shape = shape,
+                modifier = modifier.border(0.75.dp, scheme.outlineVariant, classicShape),
+                shape = classicShape,
                 colors = colors,
                 elevation = elevation,
                 content = content
@@ -590,7 +609,7 @@ fun PortalCard(
 
     val dark = PortalTheme.isDark
     val hazeState = LocalHazeState.current
-    val surface = tint ?: if (dark) Color(0xFF13191E) else Color.White
+    val surface = tint ?: if (dark) Color(0xFF263440) else Color.White
     val border = remember(dark, subdued) { if (dark) Brush.verticalGradient(
         listOf(Color.White.copy(alpha = if (subdued) 0.14f else 0.22f), Color.Transparent)
     ) else Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Transparent)) }
@@ -599,7 +618,7 @@ fun PortalCard(
         androidx.compose.foundation.layout.Box(
             modifier.clip(shape).border(0.5.dp, border, shape).then(clickModifier)
         ) {
-            Box(Modifier.matchParentSize().portalHaze(hazeState, tint = surface))
+            Box(Modifier.matchParentSize().refractedGlass().portalHaze(hazeState, tint = surface))
             Column(content = content)
         }
     }

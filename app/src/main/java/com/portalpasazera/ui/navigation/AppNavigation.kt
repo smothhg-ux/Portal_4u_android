@@ -76,7 +76,10 @@ import com.portalpasazera.ui.theme.PortalTheme
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeChild
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.HazeState
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.PaddingValues
 
 sealed class Dest(
     val route: String,
@@ -106,18 +109,22 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
         currentDestination?.hierarchy?.any { it.route == tab.route } == true
     }
 
+    val dockSource = remember { HazeState() }
+    val overlay = showBottomBar && PortalTheme.isGlass && currentDestination?.route != Dest.LiveMap.route
+    val blurDock = overlay && GlassEffects.canBlur()
     Scaffold(
         containerColor = if (PortalTheme.isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBottomBar) {
-                FloatingGlassDock(navController, currentDestination)
+                FloatingGlassDock(navController, currentDestination, if (blurDock) dockSource else null)
             }
         }
     ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = Dest.Board.route,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier.padding(if (overlay) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding)
+                .then(if (blurDock) Modifier.haze(dockSource) else Modifier),
             enterTransition = { fadeIn(tween(220)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(220)) },
             exitTransition = { fadeOut(tween(180)) },
             popEnterTransition = { fadeIn(tween(220)) },
@@ -129,14 +136,16 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
                     settings = settings,
                     onTrainClick = { trainId ->
                         viewModel.selectTrainById(trainId)
-                        navController.navigate("train/$trainId")
+                        navController.navigate("train/${android.net.Uri.encode(trainId)}")
                     }
                 )
             }
             composable(Dest.LiveMap.route) {
-                com.portalpasazera.ui.screens.LiveMapScreen(viewModel) { trainId ->
+                com.portalpasazera.ui.screens.LiveMapScreen(viewModel, onSettings = {
+                    navController.navigate(Dest.Settings.route) { launchSingleTop = true }
+                }) { trainId ->
                     viewModel.selectTrainById(trainId)
-                    navController.navigate("train/$trainId")
+                    navController.navigate("train/${android.net.Uri.encode(trainId)}")
                 }
             }
             composable(Dest.Planner.route) {
@@ -144,7 +153,7 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
                     viewModel = viewModel,
                     onTrainClick = { trainId ->
                         viewModel.selectTrainById(trainId)
-                        navController.navigate("train/$trainId")
+                        navController.navigate("train/${android.net.Uri.encode(trainId)}")
                     }
                 )
             }
@@ -192,14 +201,22 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
  */
 @OptIn(ExperimentalHazeApi::class)
 @Composable
-private fun FloatingGlassDock(navController: NavController, currentDestination: NavDestination?) {
+private fun FloatingGlassDock(navController: NavController, currentDestination: NavDestination?, source: HazeState?) {
     val scheme = MaterialTheme.colorScheme
     val dark = PortalTheme.isDark
-    val hazeState = LocalHazeState.current
+    if (!PortalTheme.isGlass) {
+        NavigationBar(containerColor = scheme.surface, tonalElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().height(64.dp),
+            windowInsets = WindowInsets(0,0,0,0)) {
+            NavBarItems(navController, currentDestination)
+        }
+        return
+    }
+    val hazeState = source ?: LocalHazeState.current
     val shape = RoundedCornerShape(999.dp)
     val specular = if (dark) {
-        // Thin light edge, exactly 0.08 as in the design spec.
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.04f)))
+        // A single highlight along the capsule.
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f)))
     } else {
         Brush.linearGradient(listOf(Color(0xFF182028).copy(alpha = 0.10f), Color(0xFF182028).copy(alpha = 0.04f)))
     }
@@ -211,7 +228,8 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Box(Modifier.fillMaxWidth().clip(shape)) {
-            Box(Modifier.matchParentSize().portalHaze(hazeState, 26.dp, if (dark) Color(0xFF13191E) else Color.White)
+            Box(Modifier.matchParentSize().refractedGlass(999.dp).portalHaze(hazeState, 15.dp, if (dark) Color(0xFF17212B) else Color.White)
+                .background((if (dark) Color(0xff101720) else Color.White).copy(alpha = .28f))
                 .border(0.5.dp, specular, shape))
             NavigationBar(
                 modifier = Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 10.dp),
@@ -251,14 +269,14 @@ private fun RowScope.NavBarItems(navController: NavController, currentDestinatio
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
         ) {
             Box(
-                Modifier.size(44.dp, 28.dp).background(
-                    if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                Modifier.size(48.dp, 30.dp).background(
+                    if (selected) if (PortalTheme.isGlass) activeColor.copy(alpha = .22f) else activeColor else Color.Transparent,
                     RoundedCornerShape(999.dp)
                 ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(tab.icon, contentDescription = null,
-                    tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else inactiveColor,
+                    tint = if (selected) if (PortalTheme.isGlass) activeColor else MaterialTheme.colorScheme.onPrimary else inactiveColor,
                     modifier = Modifier.size(23.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale })
             }
             Spacer(Modifier.height(3.dp))

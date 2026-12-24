@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/express_night"/>
+    <foreground android:drawable="@drawable/express_train"/>
+    <monochrome android:drawable="@drawable/express_mono"/>
+</adaptive-icon>
