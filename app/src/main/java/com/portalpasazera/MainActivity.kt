@@ -1,4 +1,4 @@
-﻿package com.portalpasazera
+package com.portalpasazera
 
 import com.portalpasazera.ui.components.PortalBackground
 import android.content.Context
@@ -73,7 +73,16 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     )
+                        val language by settings.language.collectAsStateWithLifecycle()
+                        val config = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
+                        config.setLocale(java.util.Locale.forLanguageTag(language.tag))
+                        val localized = androidx.compose.runtime.remember(config) { android.view.ContextThemeWrapper(this@MainActivity, 0).apply { applyOverrideConfiguration(config) } }
+                        CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalConfiguration provides config,
+                            androidx.compose.ui.platform.LocalContext provides localized
+                        ) {
                         PortalApp(viewModel = viewModel, settings = settings, widgetTripId = intent.getStringExtra("widget_trip_id"))
+                        }
                     }
                 }
             }

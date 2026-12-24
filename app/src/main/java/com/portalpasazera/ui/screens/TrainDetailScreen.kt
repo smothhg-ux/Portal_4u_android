@@ -1,4 +1,4 @@
-﻿package com.portalpasazera.ui.screens
+package com.portalpasazera.ui.screens
 
 import com.portalpasazera.ui.components.tabular
 import com.portalpasazera.ui.components.PortalCard
@@ -174,10 +174,10 @@ fun TrainDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(bottom = com.portalpasazera.ui.components.Grid.listEnd)
         ) {
             item {
-                TrainHero(train = train, nameFirst = nameFirst, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                TrainHero(train = train, nameFirst = nameFirst, modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 8.dp))
             }
             item {
                 Spacer(Modifier.height(10.dp))
@@ -185,7 +185,7 @@ fun TrainDetailScreen(
                     onClick = { showStopMap = true },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Rounded.List, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -195,12 +195,12 @@ fun TrainDetailScreen(
             }
             item {
                 Spacer(Modifier.height(12.dp))
-                LivePositionCard(train = train, states = stopStates, modifier = Modifier.padding(horizontal = 20.dp))
+                LivePositionCard(train = train, states = stopStates, modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge))
             }
             if (rarity != null) {
                 item {
                     Spacer(Modifier.height(12.dp))
-                    RarityCard(rarity = rarity.rarity, modifier = Modifier.padding(horizontal = 20.dp))
+                    RarityCard(rarity = rarity.rarity, modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge))
                 }
             }
             item {
@@ -209,14 +209,14 @@ fun TrainDetailScreen(
                     stringResource(R.string.train_route_timeline),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     stringResource(R.string.train_route_timeline_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)
                 )
                 Spacer(Modifier.height(12.dp))
             }
@@ -229,13 +229,13 @@ fun TrainDetailScreen(
                     state = stopStates.getOrElse(index) { StopState.PLANNED },
                     delayMinutes = train.delayMinutes,
                     status = train.status,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)
                 )
             }
 
             item {
                 Spacer(Modifier.height(16.dp))
-                InfoCard(train = train, modifier = Modifier.padding(horizontal = 20.dp))
+                InfoCard(train = train, modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge))
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿package com.portalpasazera.ui.screens
+package com.portalpasazera.ui.screens
 
 import android.graphics.Bitmap
 import android.graphics.Canvas as NativeCanvas
@@ -99,7 +99,9 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
     var delayedOnly by remember { mutableStateOf(false) }
     var filters by remember { mutableStateOf(false) }
 
+    val glass = com.portalpasazera.ui.theme.PortalTheme.isGlass && com.portalpasazera.ui.components.GlassEffects.canBlur()
     fun capture() {
+        if (!glass) return
         mapView.post {
             fun texture(v: View): TextureView? {
                 if (v is TextureView) return v
@@ -107,7 +109,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
                 return null
             }
             val t = texture(mapView)
-            if (t != null && t.width > 0 && t.height > 0)
+            if (mapView.isAttachedToWindow && t != null && t.isAvailable && t.width > 1 && t.height > 1)
                 runCatching { t.getBitmap(t.width/2, t.height/2)?.asImageBitmap() }.getOrNull()?.let { backdrop = it }
         }
     }
@@ -144,7 +146,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
             }
             m.setStyle(Style.Builder().fromJson(mapStyle)) {
                 it.addSource(GeoJsonSource("rail-lines"))
-                it.addLayer(LineLayer("rail-lines-layer", "rail-lines").withProperties(PropertyFactory.lineColor("#4ca58e"), PropertyFactory.lineWidth(3f)))
+                it.addLayer(LineLayer("rail-lines-layer", "rail-lines").withProperties(PropertyFactory.lineColor("#34D399"), PropertyFactory.lineWidth(3f)))
                 it.addSource(GeoJsonSource("selected-lines"))
                 it.addLayer(LineLayer("selected-lines-layer", "selected-lines").withProperties(PropertyFactory.lineColor("#34d399"), PropertyFactory.lineWidth(6f)))
                 ready = true
@@ -273,7 +275,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
         }
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()
             .onGloballyPositioned { bounds = it.positionInRoot() to it.size })
-        MapGlass(if (backdrop != null) mapHaze else null, Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+        MapGlass(if (backdrop != null && glass) mapHaze else null, Modifier.align(Alignment.TopEnd).padding(12.dp)) {
             Text("●  " + when (feed) {
                 DataSourceStatus.LIVE -> stringResource(R.string.map_live_label)
                 DataSourceStatus.CACHE -> stringResource(R.string.data_source_cache)
@@ -289,7 +291,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
                 Triple(Icons.Rounded.Remove, R.string.map_zoom_out, -1),
                 Triple(Icons.Rounded.MyLocation, R.string.map_center, 0)
             ).forEach { (icon, label, action) ->
-                MapGlass(if (backdrop != null) mapHaze else null) {
+                MapGlass(if (backdrop != null && glass) mapHaze else null) {
                     IconButton(onClick = {
                         when (action) {
                             2 -> search = true
@@ -327,7 +329,7 @@ fun LiveMapScreen(viewModel: AppViewModel, onTrainClick: (String) -> Unit) {
             Switch(delayedOnly, { delayedOnly = it })
         } }, confirmButton = { TextButton(onClick = { filters = false }) { Text(stringResource(R.string.common_back)) } })
     selectedTrain?.takeIf { it.id == sheetId }?.let { train ->
-        TrainMapSheet(train, onDismiss = { sheetId = null }, onDetails = { sheetId = null; onTrainClick(train.id) }, backdrop = backdrop)
+        TrainMapSheet(train, onDismiss = { sheetId = null }, onDetails = { sheetId = null; onTrainClick(train.id) }, backdrop = backdrop.takeIf { glass })
     }
 }
 

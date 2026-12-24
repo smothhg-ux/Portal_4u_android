@@ -1,4 +1,4 @@
-﻿package com.portalpasazera.ui.screens
+package com.portalpasazera.ui.screens
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -65,7 +65,7 @@ fun TrainMapSheet(train: TrainService, onDismiss: () -> Unit, onDetails: () -> U
                     fontWeight = FontWeight.SemiBold)
                 Text(train.carrier.name, color = muted)
                 DataSourceBadge(train.dataSource)
-                StatusPill(train.status, train.delayMinutes)
+                StatusPill(if (train.delayMinutes > 0 && train.status == ServiceStatus.ON_TIME) ServiceStatus.DELAYED else train.status, train.delayMinutes)
                 if (train.delayMinutes > 0) Text(
                     train.delayReason?.takeIf { it.isNotBlank() } ?: stringResource(R.string.delay_reason_unknown),
                     color = Color(0xffffc857))
@@ -81,7 +81,7 @@ fun TrainMapSheet(train: TrainService, onDismiss: () -> Unit, onDetails: () -> U
                 }
             }
             item {
-                PortalCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), contentColor = Color.White) {
+                PortalCard(tint = Color(0xff13191e), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), contentColor = Color.White) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(stringResource(R.string.map_country_speed), style = MaterialTheme.typography.labelSmall, color = muted)
                         Text("— / —")

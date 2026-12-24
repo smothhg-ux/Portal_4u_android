@@ -3,6 +3,7 @@ package com.portalpasazera.ui.screens
 import com.portalpasazera.data.RailwayClock
 import com.portalpasazera.ui.components.tabular
 import com.portalpasazera.ui.components.PortalCard
+import androidx.compose.material.icons.rounded.Route as HeadingIcon
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -137,25 +138,16 @@ fun PlannerScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        contentPadding = PaddingValues(bottom = com.portalpasazera.ui.components.Grid.listEnd)
     ) {
         item {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Text(stringResource(R.string.planner_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.planner_headline), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.planner_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            com.portalpasazera.ui.components.PageHeading(Icons.Rounded.HeadingIcon,
+                R.string.planner_title, R.string.planner_headline, R.string.planner_subtitle)
         }
 
         item {
             PortalCard(
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                 shape = RoundedCornerShape(24.dp)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
@@ -216,7 +208,7 @@ fun PlannerScreen(
         item {
             Spacer(Modifier.height(20.dp))
             Row(
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -267,7 +259,7 @@ fun PlannerScreen(
             }
         } else {
             items(state.results, key = { it.id }) { connection ->
-                Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                Box(Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 6.dp)) {
                     ConnectionCard(
                         connection = connection,
                         onLegClick = onTrainClick,

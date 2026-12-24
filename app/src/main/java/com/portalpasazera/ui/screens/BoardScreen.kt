@@ -1,4 +1,4 @@
-﻿package com.portalpasazera.ui.screens
+package com.portalpasazera.ui.screens
 
 import com.portalpasazera.data.RailwayClock
 import androidx.compose.animation.AnimatedVisibility
@@ -211,7 +211,7 @@ fun BoardScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(bottom = com.portalpasazera.ui.components.Grid.listEnd)
         ) {
             item {
                 BoardHeader(
@@ -222,7 +222,7 @@ fun BoardScreen(
                     sourceStatus = state.sourceStatus,
                     isLoading = state.isLoading,
                     atStationMode = state.atStationMode,
-                    onToggleFavorite = { viewModel.toggleFavoriteStation(state.selectedStation.id) },
+                    onToggleFavorite = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.toggleFavoriteStation(state.selectedStation.id) },
                     onSetHome = { viewModel.setHomeStation(state.selectedStation.id) },
                     onToggleAtStation = { viewModel.toggleAtStationMode() },
                     onRefresh = { viewModel.refreshBoard() }
@@ -235,7 +235,7 @@ fun BoardScreen(
                     onQueryChange = viewModel::onBoardQueryChange,
                     suggestions = state.suggestions,
                     onSelect = viewModel::selectStation,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)
                 )
             }
 
@@ -244,7 +244,7 @@ fun BoardScreen(
                 BoardTabs(
                     selected = state.boardType,
                     onSelect = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.setBoardType(it) },
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)
                 )
             }
 
@@ -286,7 +286,7 @@ fun BoardScreen(
             if (alerts.isNotEmpty()) {
                 item { Spacer(Modifier.height(12.dp)) }
                 items(alerts.take(2), key = { it.id }) { alert ->
-                    Box(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                    Box(Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 4.dp)) {
                         AlertBanner(alert = alert, onDismiss = { viewModel.dismissAlert(alert.id) })
                     }
                 }
@@ -305,7 +305,7 @@ fun BoardScreen(
                         AtStationCard(
                             entry = next,
                             onClick = { onTrainClick(next.train.id) },
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)
                         )
                     }
                 }
@@ -314,7 +314,7 @@ fun BoardScreen(
             item {
                 Spacer(Modifier.height(18.dp))
                 Row(
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -358,7 +358,7 @@ fun BoardScreen(
                         )
                         Spacer(Modifier.height(10.dp))
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            contentPadding = PaddingValues(horizontal = com.portalpasazera.ui.components.Grid.edge),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             item {
@@ -394,7 +394,7 @@ fun BoardScreen(
                 }
             } else {
                 items(state.entries, key = { it.train.id + it.time.toString() }) { entry ->
-                    Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                    Box(Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 6.dp)) {
                         BoardRow(
                             entry = entry,
                             nameFirst = nameFirst,
@@ -435,7 +435,8 @@ private fun BoardHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .portalHaze(LocalHazeState.current, tint = MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -447,7 +448,7 @@ private fun BoardHeader(
                     Text(
                         text = station.name,
                         modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
@@ -502,7 +503,7 @@ private fun BoardHeader(
                     Icon(
                         if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                         contentDescription = stringResource(R.string.board_favorite_station_cd),
-                        tint = if (isFavorite) Color(0xFFFFC857) else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -564,7 +565,7 @@ private fun StationSearch(
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).portalHaze(LocalHazeState.current, tint = MaterialTheme.colorScheme.surface),
             placeholder = { Text(stringResource(R.string.board_search_placeholder)) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             trailingIcon = {
@@ -575,12 +576,12 @@ private fun StationSearch(
                 }
             },
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(999.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                unfocusedContainerColor = Color.Transparent
             )
         )
         AnimatedVisibility(visible = suggestions.isNotEmpty()) {
@@ -588,7 +589,7 @@ private fun StationSearch(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 6.dp),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(20.dp)
             ) {
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
                     suggestions.forEach { station ->
@@ -633,25 +634,20 @@ private fun BoardTabs(
         BoardType.ARRIVALS to stringResource(R.string.board_tab_arrivals)
     )
     val selectedIndex = tabs.indexOfFirst { it.first == selected }.coerceAtLeast(0)
-    TabRow(
-        selectedTabIndex = selectedIndex,
-        modifier = modifier.clip(RoundedCornerShape(14.dp)),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        divider = {}
-    ) {
+    val palette = MaterialTheme.colorScheme
+    val pill = RoundedCornerShape(999.dp)
+    Row(modifier.fillMaxWidth().clip(pill).portalHaze(LocalHazeState.current, tint = palette.surface).padding(4.dp)) {
         tabs.forEachIndexed { index, (type, label) ->
-            Tab(
-                selected = selectedIndex == index,
-                onClick = { onSelect(type) },
-                text = {
-                    Text(
-                        label,
-                        fontWeight = if (selectedIndex == index) FontWeight.SemiBold else FontWeight.Normal
-                    )
-                },
-                selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            val active = index == selectedIndex
+            val fill by animateColorAsState(if (active) palette.primaryContainer else Color.Transparent,
+                tween(180), label = "direction")
+            Box(Modifier.weight(1f).height(44.dp).clip(pill).background(fill)
+                .clickable { onSelect(type) }, contentAlignment = Alignment.Center) {
+                Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    color = if (active) palette.onPrimaryContainer else palette.onSurfaceVariant)
+                if (active) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.54f)
+                    .height(3.dp).background(palette.primary, pill))
+            }
         }
     }
 }
@@ -667,7 +663,7 @@ private fun CombinedFilters(
 ) {
     val hasSelection = selectedCarriers.isNotEmpty() || selectedCategories.isNotEmpty()
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = com.portalpasazera.ui.components.Grid.edge),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -847,12 +843,12 @@ private fun BoardRow(
         PortalCard(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(20.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // ---- left: times ----
@@ -889,7 +885,7 @@ private fun BoardRow(
                     }
                 }
 
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(10.dp))
 
                 // ---- center: destination, service line, status ----
                 Column(modifier = Modifier.weight(1f)) {
@@ -945,8 +941,8 @@ private fun BoardRow(
                 ) {
                     Column(
                         Modifier.clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 6.dp, vertical = 5.dp),
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 3.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(stringResource(R.string.platform_short), style = MaterialTheme.typography.labelSmall,
@@ -987,7 +983,7 @@ private fun statusAccent(status: ServiceStatus, delayMinutes: Int): Color {
         status == ServiceStatus.CANCELLED -> if (dark) Color(0xFFF87171) else s.cancelled
         status.isArchive -> if (dark) Color(0xFF9AA7B0) else s.muted
         delayMinutes >= 20 -> if (dark) Color(0xFFF87171) else s.cancelled
-        delayMinutes > 0 -> if (dark) Color(0xFFF59E0B) else s.delay
+        delayMinutes > 0 -> if (dark) Color(0xFFFFC45C) else s.delay
         else -> if (dark) Color(0xFF34D399) else s.onTime
     }
 }
@@ -1032,7 +1028,7 @@ private fun BoardDateNav(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onPrev) {
@@ -1084,7 +1080,7 @@ private fun PeriodAndTimeFilters(
         String.format("%02d–%02d", timeOfDay.startHour, timeOfDay.endHour)
     }
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = com.portalpasazera.ui.components.Grid.edge),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1165,7 +1161,7 @@ private fun PortalFilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
-        modifier = modifier.clip(RoundedCornerShape(999.dp)).portalHaze(LocalHazeState.current),
+        modifier = modifier.clip(RoundedCornerShape(999.dp)).portalHaze(LocalHazeState.current, tint = scheme.surface),
         shape = RoundedCornerShape(999.dp),
         border = BorderStroke(0.8.dp, borderColor),
         colors = FilterChipDefaults.filterChipColors(

@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import com.portalpasazera.data.DesignStyle
@@ -54,7 +55,7 @@ private val LightStatusColors = PortalStatusColors(
     // Foregrounds are darkened so small pill labels stay above 4.5:1 (WCAG AA).
     onTime = Color(0xFF157347),
     onTimeBg = StatusOnTimeBgLight,
-    delay = Color(0xFF8A5F00),
+    delay = Color(0xFF754600),
     delayBg = StatusDelayBgLight,
     cancelled = Color(0xFFB33127),
     cancelledBg = StatusCancelledBgLight,
@@ -100,7 +101,7 @@ private val LightRarityColors = PortalRarityColors(
     uncommonBg = Teal100,
     rare = Color(0xFF2D5B86),
     rareBg = Color(0xFFD9EAF8),
-    legendary = Color(0xFF8A5F00),
+    legendary = Color(0xFF754600),
     legendaryBg = Color(0xFFFFF3D6)
 )
 
@@ -150,11 +151,11 @@ private val LightColorScheme = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFD9EAF8),
     onSecondaryContainer = Color(0xFF0F2D42),
-    background = Mist50,
+    background = Color(0xFFF3F6F9),
     onBackground = Color(0xFF182028),
-    surface = Color(0xFFFFFBF2),
+    surface = Color.White,
     onSurface = Color(0xFF182028),
-    surfaceVariant = Mist100,
+    surfaceVariant = Color(0xFFE6EDF3),
     onSurfaceVariant = Color(0xFF52606C),
     outline = Mist200,
     outlineVariant = Color(0xFFE6ECEF),
@@ -181,10 +182,10 @@ fun PortalPasazeraTheme(
     val accentPrimary = if (darkTheme) accent.swatch() else accent.onLight()
     val themedScheme = colorScheme.copy(
         primary = accentPrimary,
-        onPrimary = if (darkTheme) Color(0xFF0B171C) else Color.White,
-        primaryContainer = if (darkTheme) accentPrimary.copy(alpha = 0.20f).compositeOver(Color(0xFF19252C))
+        onPrimary = if (accentPrimary.luminance() > 0.179f) Color.Black else Color.White,
+        primaryContainer = if (darkTheme) accentPrimary.copy(alpha = 0.20f).compositeOver(Color(0xFF13191E))
             else accent.swatch().copy(alpha = 0.28f).compositeOver(Color.White),
-        onPrimaryContainer = accentPrimary
+        onPrimaryContainer = colorScheme.onSurface
     )
     val statusColors = if (darkTheme) DarkStatusColors else LightStatusColors
     val rarityColors = if (darkTheme) DarkRarityColors else LightRarityColors

@@ -1,4 +1,4 @@
-﻿package com.portalpasazera.ui.navigation
+package com.portalpasazera.ui.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -110,16 +110,7 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
         containerColor = if (PortalTheme.isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBottomBar) {
-                if (PortalTheme.isGlass) {
-                    FloatingGlassDock(navController = navController, currentDestination = currentDestination)
-                } else {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 2.dp
-                    ) {
-                        NavBarItems(navController = navController, currentDestination = currentDestination)
-                    }
-                }
+                FloatingGlassDock(navController, currentDestination)
             }
         }
     ) { innerPadding ->
@@ -223,7 +214,7 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
             Box(Modifier.matchParentSize().portalHaze(hazeState, 26.dp, if (dark) Color(0xFF13191E) else Color.White)
                 .border(0.5.dp, specular, shape))
             NavigationBar(
-                modifier = Modifier.fillMaxWidth().height(72.dp),
+                modifier = Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 10.dp),
                 containerColor = Color.Transparent,
                 contentColor = scheme.onSurfaceVariant,
                 tonalElevation = 0.dp,
@@ -236,15 +227,17 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
 }
 @Composable
 private fun RowScope.NavBarItems(navController: NavController, currentDestination: NavDestination?) {
+    val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
     bottomTabs.forEach { tab ->
         val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
         val dark = PortalTheme.isDark
-        val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, tween(180), label = "tabScale")
+        val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 520f), label = "tabScale")
         val activeColor = MaterialTheme.colorScheme.primary
         val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
         Column(
-            modifier = Modifier.weight(1f).height(64.dp).selectable(
+            modifier = Modifier.weight(if (tab == Dest.Settings) 1.32f else if (tab == Dest.Favorites) 1.12f else 1f).height(64.dp).selectable(
                 selected = selected, role = Role.Tab, onClick = {
+                if (!selected) feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 navController.navigate(tab.route) {
                     popUpTo(navController.graph.findStartDestination().id) {
                         saveState = true
@@ -259,18 +252,17 @@ private fun RowScope.NavBarItems(navController: NavController, currentDestinatio
         ) {
             Box(
                 Modifier.size(44.dp, 28.dp).background(
-                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent,
+                    if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                     RoundedCornerShape(999.dp)
                 ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(tab.icon, contentDescription = null,
-                    tint = if (selected) activeColor else inactiveColor,
+                    tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else inactiveColor,
                     modifier = Modifier.size(23.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale })
             }
             Spacer(Modifier.height(3.dp))
-            Text(stringResource(tab.labelRes), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                fontSize = 11.sp, letterSpacing = 0.sp, color = if (selected) activeColor else inactiveColor)
+            com.portalpasazera.ui.components.DockLabel(stringResource(tab.labelRes), selected)
         }
     }
 }

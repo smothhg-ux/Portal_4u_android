@@ -1,9 +1,7 @@
 package com.portalpasazera.ui.screens
 
 import com.portalpasazera.ui.components.PortalCard
-import com.portalpasazera.ui.components.portalHaze
-import com.portalpasazera.ui.components.LocalHazeState
-import android.app.Activity
+import androidx.compose.material.icons.rounded.Settings as HeadingIcon
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -96,35 +94,18 @@ fun SettingsScreen(
     val versionInfo = remember(context) { versionInfo(context) }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = com.portalpasazera.ui.components.Grid.listEnd)
     ) {
         item {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Text(
-                    stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.settings_headline),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.settings_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            com.portalpasazera.ui.components.PageHeading(Icons.Rounded.HeadingIcon,
+                R.string.settings_title, R.string.settings_headline, R.string.settings_subtitle)
         }
 
         if (glassNotice) {
             item {
                 PortalCard(subdued = true,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 4.dp),
                     shape = RoundedCornerShape(16.dp),
                     tint = PortalTheme.status.delayBg
                 ) {
@@ -161,7 +142,7 @@ fun SettingsScreen(
         item {
             SettingsSectionLabel(stringResource(R.string.settings_appearance))
             PortalCard(subdued = true,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 SettingsOptionRow(
@@ -189,10 +170,18 @@ fun SettingsScreen(
 
         item {
             Spacer(Modifier.height(20.dp))
+            PortalCard(Modifier.padding(horizontal = 16.dp)) {
+                SettingsOptionRow(stringResource(R.string.settings_design_liquid), designStyle == DesignStyle.LIQUID_GLASS,
+                    { settings.setDesignStyle(DesignStyle.LIQUID_GLASS) }, subtitle = stringResource(R.string.settings_design_liquid_desc))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SettingsOptionRow(stringResource(R.string.settings_design_classic), designStyle == DesignStyle.CLASSIC,
+                    { settings.setDesignStyle(DesignStyle.CLASSIC) }, subtitle = stringResource(R.string.settings_design_classic_desc))
+            }
+            Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_accent))
-            PortalCard(subdued = true,modifier = Modifier.padding(horizontal = 20.dp)) {
+            PortalCard(subdued = true,modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)) {
                 androidx.compose.foundation.layout.FlowRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -208,7 +197,7 @@ fun SettingsScreen(
                         androidx.compose.material3.FilterChip(
                             selected = accent == color,
                             onClick = { settings.setAccent(color) },
-                            modifier = Modifier,
+                            shape = RoundedCornerShape(999.dp),
                             label = { Text(label, modifier = Modifier.padding(start = 4.dp, end = 2.dp)) },
                             colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
                                 containerColor = if (com.portalpasazera.ui.theme.PortalTheme.isDark)
@@ -234,7 +223,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_trains_section))
             PortalCard(subdued = true,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 SettingsSwitchRow(
@@ -289,7 +278,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_language))
             PortalCard(subdued = true,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 SettingsOptionRow(
@@ -323,7 +312,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_data_source))
             PortalCard(subdued = true,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
@@ -371,7 +360,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_about))
             PortalCard(subdued = true,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -409,7 +398,7 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_changelog))
             PortalCard(subdued = true,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
@@ -469,7 +458,7 @@ private fun SettingsSectionLabel(text: String) {
         text,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+        modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 8.dp)
     )
 }
 
@@ -485,7 +474,7 @@ private fun SettingsOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
@@ -517,7 +506,7 @@ private fun SettingsOptionRow(
 
 private fun applyLanguage(settings: SettingsRepository, language: AppLanguage, context: Context) {
     settings.setLanguage(language)
-    (context as? Activity)?.recreate()
+
 }
 
 private data class ChangelogEntry(
@@ -577,7 +566,7 @@ private fun SettingsSwitchRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(

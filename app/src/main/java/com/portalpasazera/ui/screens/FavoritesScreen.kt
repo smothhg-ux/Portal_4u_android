@@ -1,6 +1,7 @@
 package com.portalpasazera.ui.screens
 
 import com.portalpasazera.ui.components.PortalCard
+import androidx.compose.material.icons.rounded.Favorite as HeadingIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,33 +67,24 @@ fun FavoritesScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        contentPadding = PaddingValues(bottom = com.portalpasazera.ui.components.Grid.listEnd)
     ) {
         item {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Text(stringResource(R.string.saved_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.saved_headline), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.saved_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            com.portalpasazera.ui.components.PageHeading(Icons.Rounded.HeadingIcon,
+                R.string.saved_title, R.string.saved_headline, R.string.saved_subtitle)
         }
 
         item {
             HomeStationCard(
                 station = home,
                 onClick = { onStationClick(home) },
-                modifier = Modifier.padding(horizontal = 20.dp)
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)
             )
         }
 
         item {
             Spacer(Modifier.height(20.dp))
-            SectionTitle(title = stringResource(R.string.saved_favorite_stations), modifier = Modifier.padding(horizontal = 20.dp))
+            SectionTitle(title = stringResource(R.string.saved_favorite_stations), modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge))
             Spacer(Modifier.height(10.dp))
         }
 
@@ -105,7 +97,7 @@ fun FavoritesScreen(
             }
         } else {
             items(stations, key = { it.id }) { station ->
-                Box(Modifier.padding(horizontal = 20.dp, vertical = 5.dp)) {
+                Box(Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 5.dp)) {
                     FavoriteStationRow(
                         station = station,
                         isHome = station.id == homeId,
@@ -119,7 +111,7 @@ fun FavoritesScreen(
 
         item {
             Spacer(Modifier.height(20.dp))
-            SectionTitle(title = stringResource(R.string.saved_routes), modifier = Modifier.padding(horizontal = 20.dp))
+            SectionTitle(title = stringResource(R.string.saved_routes), modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge))
             Spacer(Modifier.height(10.dp))
         }
 
@@ -132,7 +124,7 @@ fun FavoritesScreen(
             }
         } else {
             items(routes, key = { it.id }) { route ->
-                Box(Modifier.padding(horizontal = 20.dp, vertical = 5.dp)) {
+                Box(Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 5.dp)) {
                     SavedRouteRow(
                         label = route.label,
                         subtitle = "${route.origin.name} → ${route.destination.name}",
@@ -149,7 +141,7 @@ fun FavoritesScreen(
         item {
             Spacer(Modifier.height(20.dp))
             Row(
-                modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
+                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge).fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -163,7 +155,7 @@ fun FavoritesScreen(
 
         if (alerts.isEmpty()) {
             item {
-                Box(Modifier.padding(horizontal = 20.dp)) {
+                Box(Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)) {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -182,7 +174,7 @@ fun FavoritesScreen(
             }
         } else {
             items(alerts, key = { it.id }) { alert ->
-                Box(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                Box(Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 4.dp)) {
                     AlertBanner(alert = alert, onDismiss = { viewModel.dismissAlert(alert.id) })
                 }
             }
