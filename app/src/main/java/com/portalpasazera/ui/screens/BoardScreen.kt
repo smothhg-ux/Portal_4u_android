@@ -136,6 +136,7 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoardScreen(
+    planner: ()->Unit,
     viewModel: AppViewModel,
     settings: SettingsRepository,
     onTrainClick: (String) -> Unit
@@ -226,6 +227,7 @@ fun BoardScreen(
                     }
                 }
                 BoardHeader(
+                    planner = planner,
                     station = state.selectedStation,
                     isFavorite = isFavorite,
                     isHome = isHome,
@@ -422,6 +424,7 @@ fun BoardScreen(
 
 @Composable
 private fun BoardHeader(
+    planner: () -> Unit,
     station: Station,
     isFavorite: Boolean,
     isHome: Boolean,
@@ -519,6 +522,12 @@ private fun BoardHeader(
                 selected = atStationMode,
                 onClick = onToggleAtStation
             )
+            ModePill(
+                label = stringResource(R.string.nav_planner),
+                icon = { Icon(Icons.Rounded.Route, null, modifier = Modifier.size(16.dp)) },
+                selected = false,
+                onClick = planner
+            )
         }
     }
 }
@@ -564,13 +573,12 @@ private fun StationSearch(
             value = query,
             onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.board_search_placeholder)) },
+            placeholder = { Text(stringResource(R.string.board_search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-            trailingIcon = {
-                if (query.isNotEmpty()) {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.board_clear_cd))
-                    }
+            trailingIcon = if (query.isEmpty()) null else {
+                { IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.board_clear_cd))
+                }
                 }
             },
             singleLine = true,

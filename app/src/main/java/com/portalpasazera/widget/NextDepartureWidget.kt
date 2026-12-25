@@ -71,7 +71,7 @@ class NextDepartureWidget : GlanceAppWidget() {
         }
         provideContent {
             val state by data.collectAsState(initial = null)
-            val open = Intent(context, MainActivity::class.java)
+            val open = Intent(context, MainActivity::class.java).putExtra("widget_board", true)
             val mint = ColorProvider(Color(0xFF34D399))
             val white = ColorProvider(Color(0xFFF1F5F9))
             val muted = ColorProvider(Color(0xFFADBAC4))

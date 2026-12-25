@@ -344,6 +344,26 @@
     <string name="v2_north">Heading · %1$d°</string>
     <string name="v2_3d">Tilt map</string>
     <string name="v2_operators">Operator share</string>
+    <string name="vision_controls">Customise</string>
+    <string name="vision_blur">Blur</string>
+    <string name="vision_opacity">Glass opacity</string>
+    <string name="vision_start">Start screen · next launch</string>
+    <string name="vision_center">Middle tab</string>
+    <string name="vision_haptic">Haptics</string>
+    <string name="vision_levels">Off|Light|Strong</string>
+    <string name="vision_eco">Power saving</string>
+    <string name="vision_collection">Collection</string>
+    <string name="vision_radar">Radar</string>
+    <string name="vision_news">What’s new in Rail Vision</string>
+    <string name="vision_note">Explore train density on the map and daily activity in Radar. Find the planner on the Board. Choose your start screen and glass style in Settings.</string>
+    <string name="vision_labels">Train numbers</string>
+    <string name="vision_heat">Train density</string>
+    <string name="vision_size">Marker size</string>
+    <string name="vision_day">Last 24 h · local samples</string>
+    <string name="vision_delayed">Delayed</string>
+    <string name="vision_avg">Mean speed</string>
+    <string name="vision_tools">Map tools</string>
+    <string name="vision_missing">Gaps indicate missing samples</string>
 </resources>
 
 

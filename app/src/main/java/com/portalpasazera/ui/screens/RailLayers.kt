@@ -128,9 +128,11 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
         val next = java.time.Instant.now().plusSeconds(1)
         groups.map { g -> if(g.size == 1) g.first().second.estimate(next) else null }
     }
-    LaunchedEffect(groups) {
+    val vision = com.portalpasazera.ui.LocalVision.current
+    val heat = remember { android.graphics.RadialGradient(0f,0f,1f,0x68ff8032,0x00ff8032,android.graphics.Shader.TileMode.CLAMP) }
+    LaunchedEffect(groups, vision.eco) {
         fraction.snapTo(0f)
-        if(groups.isNotEmpty()) fraction.animateTo(1f, androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing))
+        if(!vision.eco && groups.isNotEmpty()) fraction.animateTo(1f, androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing))
     }
     val area = remember { android.graphics.RectF() }
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clipToBounds()) {
@@ -138,7 +140,8 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
         val projection = map.projection
         val bearing = map.cameraPosition.bearing.toFloat()
         val canvas = drawContext.canvas.nativeCanvas
-        val unit = density
+        val unit = density * vision.marker.toFloat()
+        val labels = map.cameraPosition.zoom >= 10 && vision.labels == "1"
         val r = 18 * unit
         area.set(-14 * unit, -5.83f * unit, 14 * unit, 5.83f * unit)
         groups.forEachIndexed { index, group ->
@@ -150,6 +153,16 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
             canvas.save()
             canvas.translate(p.x, p.y)
             ink.style = Paint.Style.FILL
+            if (vision.heat == "1") {
+                val radius = density * (32 + 5 * group.size.coerceAtMost(14))
+                canvas.save()
+                canvas.scale(radius,radius)
+                ink.shader = heat
+                ink.alpha = 255
+                canvas.drawCircle(0f,0f,1f,ink)
+                ink.shader = null
+                canvas.restore()
+            }
             if (group.size > 1) {
                 ink.color = 0xff06261e.toInt()
                 canvas.drawCircle(0f,0f,13*unit,ink)
@@ -168,7 +181,20 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
                     canvas.drawCircle(0f,0f,r,ink)
                     ink.style = Paint.Style.FILL
                 }
+                if (labels || selected == segment.train.id) {
+                    val text = segment.train.number.take(14)
+                    ink.textSize = 11 * density
+                    val half = ink.measureText(text)/2 + 5*density
+                    ink.color = 0xed10171f.toInt()
+                    canvas.drawRoundRect(-half,-r-18*density,half,-r,6*density,6*density,ink)
+                    ink.color = android.graphics.Color.WHITE
+                    canvas.drawText(text,0f,-r-5*density,ink)
+                }
+                ink.color = colors[index].rgb
                 canvas.rotate(headings[index] - bearing)
+                ink.strokeWidth = 2 * unit
+                canvas.drawLine(16*unit,-3*unit,19*unit,0f,ink)
+                canvas.drawLine(16*unit,3*unit,19*unit,0f,ink)
                 val pair = icons[colors[index].ordinal]
                 canvas.drawBitmap(if (segment.train.delayMinutes > 0) pair.second else pair.first, null, area, ink)
             }

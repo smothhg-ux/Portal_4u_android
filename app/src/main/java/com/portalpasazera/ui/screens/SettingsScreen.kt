@@ -93,6 +93,7 @@ fun SettingsScreen(
     }
     val glassNotice by settings.glassCrashNotice.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val vision = com.portalpasazera.ui.LocalVision.current
     val versionInfo = remember(context) { versionInfo(context) }
 
     LazyColumn(
@@ -172,13 +173,7 @@ fun SettingsScreen(
 
         item {
             Spacer(Modifier.height(20.dp))
-            PortalCard(Modifier.padding(horizontal = 16.dp)) {
-                SettingsOptionRow(stringResource(R.string.settings_design_liquid), designStyle == DesignStyle.LIQUID_GLASS,
-                    { settings.setDesignStyle(DesignStyle.LIQUID_GLASS) }, icon = Icons.Rounded.BlurOn, subtitle = stringResource(R.string.settings_design_liquid_desc))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SettingsOptionRow(stringResource(R.string.settings_design_classic), designStyle == DesignStyle.CLASSIC,
-                    { settings.setDesignStyle(DesignStyle.CLASSIC) }, icon = Icons.Rounded.Dashboard, subtitle = stringResource(R.string.settings_design_classic_desc))
-            }
+            com.portalpasazera.ui.VisionControls(settings, designStyle == DesignStyle.LIQUID_GLASS)
             Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_accent))
             PortalCard(subdued = true,modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)) {
@@ -197,8 +192,8 @@ fun SettingsScreen(
                             com.portalpasazera.data.AccentColor.ROSE -> R.string.accent_rose
                         })
                         androidx.compose.material3.FilterChip(
-                            selected = accent == color,
-                            onClick = { settings.setAccent(color) },
+                            selected = vision.hex.isEmpty() && accent == color,
+                            onClick = { vision.hex = ""; settings.setAccent(color) },
                             shape = RoundedCornerShape(999.dp),
                             label = { Text(label, modifier = Modifier.padding(start = 4.dp, end = 2.dp)) },
                             colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
@@ -210,7 +205,7 @@ fun SettingsScreen(
                                 selectedLabelColor = MaterialTheme.colorScheme.onSurface,
                                 labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                             ),
-                            border = if (accent == color) null else androidx.compose.foundation.BorderStroke(
+                            border = if (vision.hex.isEmpty() && accent == color) null else androidx.compose.foundation.BorderStroke(
                                 0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                             ),
                             leadingIcon = {
@@ -519,6 +514,7 @@ private data class ChangelogEntry(
 )
 
 private val changelog = listOf(
+    ChangelogEntry("2.1.0", R.string.vision_news, listOf(R.string.vision_note)),
     ChangelogEntry("2.0.0", R.string.radar_title, listOf(
         R.string.v2_layers, R.string.v2_radar, R.string.v2_collection
     )),

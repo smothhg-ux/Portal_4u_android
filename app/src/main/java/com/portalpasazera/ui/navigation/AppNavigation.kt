@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DirectionsRailway
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Settings
@@ -88,16 +89,21 @@ sealed class Dest(
 ) {
     data object Board : Dest("board", R.string.nav_board, Icons.Rounded.DirectionsRailway)
     data object LiveMap : Dest("live-map", R.string.nav_live_map, Icons.Rounded.Map)
+    data object Radar : Dest("radar", R.string.vision_radar, Icons.Rounded.Radar)
     data object Planner : Dest("planner", R.string.nav_planner, Icons.Rounded.Route)
-    data object Favorites : Dest("favorites", R.string.nav_saved, Icons.Rounded.Favorite)
+    data object Favorites : Dest("favorites", R.string.vision_collection, Icons.Rounded.Favorite)
     data object Settings : Dest("settings", R.string.nav_settings, Icons.Rounded.Settings)
 }
 
-private val bottomTabs = listOf(Dest.Board, Dest.LiveMap, Dest.Planner, Dest.Favorites, Dest.Settings)
+private val bottomTabs = listOf(Dest.Board, Dest.LiveMap, Dest.Radar, Dest.Favorites, Dest.Settings, Dest.Planner)
 
 @Composable
-fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripId: String? = null) {
+fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripId: String? = null, widgetBoard: Boolean = false) {
     val navController = rememberNavController()
+    val vision = com.portalpasazera.ui.LocalVision.current
+    val initial = androidx.compose.runtime.saveable.rememberSaveable { if(widgetBoard || widgetTripId != null) "board" else vision.start }
+    val radarPick = remember { androidx.compose.runtime.mutableStateOf<com.portalpasazera.data.MapSegment?>(null) }
+    if(!widgetBoard && widgetTripId == null) com.portalpasazera.ui.WhatsNew()
     androidx.compose.runtime.LaunchedEffect(widgetTripId) {
         if (widgetTripId != null && viewModel.openWidgetTrip(widgetTripId)) {
             navController.navigate("train/${android.net.Uri.encode(widgetTripId)}")
@@ -111,8 +117,8 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
     }
 
     val dockSource = remember { HazeState() }
-    val overlay = showBottomBar && PortalTheme.isGlass && currentDestination?.route != Dest.LiveMap.route
-    val blurDock = overlay && GlassEffects.canBlur()
+    val overlay = showBottomBar && currentDestination?.route != Dest.Radar.route && PortalTheme.isGlass && currentDestination?.route != Dest.LiveMap.route
+    val blurDock = overlay && !vision.eco && GlassEffects.canBlur()
     Scaffold(
         containerColor = if (PortalTheme.isGlass) Color.Transparent else MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -123,7 +129,7 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Dest.Board.route,
+            startDestination = initial,
             modifier = Modifier.padding(if (overlay) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding)
                 .then(if (blurDock) Modifier.haze(dockSource) else Modifier),
             enterTransition = { fadeIn(tween(220)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(220)) },
@@ -133,6 +139,7 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
         ) {
             composable(Dest.Board.route) {
                 BoardScreen(
+                    planner = { navController.navigate(Dest.Planner.route) { launchSingleTop = true } },
                     viewModel = viewModel,
                     settings = settings,
                     onTrainClick = { trainId ->
@@ -141,8 +148,18 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
                     }
                 )
             }
+            composable(Dest.Radar.route) {
+                com.portalpasazera.ui.screens.RadarPanel({}, { segment ->
+                    radarPick.value = segment
+                    navController.navigate(Dest.LiveMap.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }, standalone=true)
+            }
             composable(Dest.LiveMap.route) {
-                com.portalpasazera.ui.screens.LiveMapScreen(viewModel, fullMap, onSettings = {
+                com.portalpasazera.ui.screens.LiveMapScreen(viewModel, fullMap, radarPick, onSettings = {
                     navController.navigate(Dest.Settings.route) { launchSingleTop = true }
                 }) { trainId ->
                     viewModel.selectTrainById(trainId)
@@ -247,7 +264,8 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
 @Composable
 private fun RowScope.NavBarItems(navController: NavController, currentDestination: NavDestination?) {
     val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
-    bottomTabs.forEach { tab ->
+    val center = com.portalpasazera.ui.LocalVision.current.central
+    listOf(Dest.Board, Dest.LiveMap, if(center=="radar") Dest.Radar else Dest.Planner, Dest.Favorites, Dest.Settings).forEach { tab ->
         val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
         val dark = PortalTheme.isDark
         val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 520f), label = "tabScale")

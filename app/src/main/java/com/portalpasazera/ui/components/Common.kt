@@ -428,15 +428,17 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: (@Compos
 val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 
 @OptIn(ExperimentalHazeApi::class)
+@Composable
 fun Modifier.portalHaze(state: HazeState?, radius: androidx.compose.ui.unit.Dp = 22.dp,
     tint: Color = Color(0xFF13191E)): Modifier {
-    if (state == null || !GlassEffects.canBlur()) return background(tint)
+    val v = com.portalpasazera.ui.LocalVision.current
+    if (state == null || !GlassEffects.canBlur() || v.eco) return background(tint)
     return try {
         hazeEffect(state = state, style = HazeStyle(
             backgroundColor = if (tint.red > 0.65f) Color(0xFFF4F6FA) else Color(0xFF0B0F12),
-            blurRadius = radius,
+            blurRadius = radius * (v.blur.toFloat()/22f),
             noiseFactor = 0.04f,
-            tints = listOf(HazeTint(tint.copy(alpha = 0.46f))),
+            tints = listOf(HazeTint(tint.copy(alpha = v.opacity.toFloat()/100f))),
             fallbackTint = HazeTint(tint)
         ))
     } catch (_: RuntimeException) {
@@ -477,23 +479,26 @@ fun PortalBackground(
 ) {
     val isGlass = PortalTheme.isGlass
     val dark = PortalTheme.isDark
+    val vision = com.portalpasazera.ui.LocalVision.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.DisposableEffect(lifecycle, isGlass) {
+    androidx.compose.runtime.DisposableEffect(lifecycle, isGlass, vision.eco) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 context.getSystemService(android.hardware.SensorManager::class.java)?.let(GlassLight::start)
             }
             if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) GlassLight.stop()
         }
-        if (isGlass && GlassEffects.canBlur()) lifecycle.addObserver(observer)
+        if (isGlass && !vision.eco && GlassEffects.canBlur()) lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); GlassLight.stop() }
     }
     val ruleColor = MaterialTheme.colorScheme.outlineVariant
     val base = MaterialTheme.colorScheme.background
-    val orbA = MaterialTheme.colorScheme.primary.copy(alpha = if (dark) 0.08f else 0.06f)
-    val orbB = (if (dark) Color(0xFF0F5A4A) else Color(0xFF34D399))
-        .copy(alpha = if (dark) 0.06f else 0.08f)
+    val aurora = vision.style == "Aurora"
+    val obsidian = isGlass && vision.style == "Obsidian"
+    val orbA = MaterialTheme.colorScheme.primary.copy(alpha = if(aurora) .23f else if (dark) 0.08f else 0.06f)
+    val orbB = (if(aurora) Color(0xff9061ff) else if (dark) Color(0xFF0F5A4A) else Color(0xFF34D399))
+        .copy(alpha = if(aurora) .21f else if (dark) 0.06f else 0.08f)
     val orbC = (if (dark) Color(0xFFFFB443) else Color(0xFFFFB443))
         .copy(alpha = if (dark) 0.08f else 0.08f)
     val hazeState = remember { HazeState() }
@@ -502,9 +507,10 @@ fun PortalBackground(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (isGlass && GlassEffects.canBlur()) Modifier.haze(hazeState) else Modifier)
+                .then(if (isGlass && !vision.eco && GlassEffects.canBlur()) Modifier.haze(hazeState) else Modifier)
                 .drawBehind {
                     drawRect(base)
+                    if (obsidian) return@drawBehind
                     if (!isGlass) {
                         drawLine(ruleColor, Offset(0f, 0f), Offset(size.width, 0f), 1f)
                         return@drawBehind
@@ -531,7 +537,7 @@ fun PortalBackground(
                     ))
                 }
         )
-        CompositionLocalProvider(LocalHazeState provides if (isGlass && GlassEffects.canBlur()) hazeState else null) {
+        CompositionLocalProvider(LocalHazeState provides if (isGlass && !vision.eco && GlassEffects.canBlur()) hazeState else null) {
             content()
         }
     }

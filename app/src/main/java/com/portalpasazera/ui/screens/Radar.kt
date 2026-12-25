@@ -19,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.portalpasazera.R
 import com.portalpasazera.data.*
+import com.portalpasazera.ui.radarHistory
+import com.portalpasazera.ui.radarSlot
 import java.time.Instant
 import kotlin.math.*
 
@@ -34,7 +36,9 @@ internal fun RailOptions(values: List<String>, current: String, reset: Boolean =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit) {
+internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: Boolean = false) {
+    val prefs = com.portalpasazera.ui.LocalVision.current.prefs
+    var history by remember { mutableStateOf<List<Int?>>(emptyList()) }
     var rows by remember { mutableStateOf<List<MapSegment>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
@@ -49,14 +53,17 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit) {
             val all = MapTrips.radarSnapshot()
             val now = Instant.now()
             rows = all.filter { "_PLK_" in it.train.id && now >= it.departure && now < it.arrival }.distinctBy { it.train.id }
+            val hour = now.epochSecond / 3600
+            prefs.edit().putString(radarSlot(hour), "$hour:" + rows.orEmpty().size).apply()
+            history = radarHistory(hour) { prefs.getString(it, null) }
             sampled = now.atZone(RailwayClock.zone).toLocalTime().toString().take(5)
             code = ""
         } catch(e: kotlinx.coroutines.CancellationException) { throw e }
         catch(e: Exception) { failed = true }
         finally { busy = false }
     }
-    ModalBottomSheet(onDismissRequest = close) {
-        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 36.dp)) {
+    val content: @Composable () -> Unit = {
+        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = if (standalone) 16.dp else 36.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.radar_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
@@ -74,6 +81,22 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit) {
                 val filtered = data.filter { code.isEmpty() || operatorCode(it.train.id) == code }
                 item {
                     Text(stringResource(R.string.radar_sample, data.size))
+                    val speeds = filtered.mapNotNull { sectionSpeedKmh(it.path,it.departure,it.arrival) }
+                    val avg = if (speeds.isEmpty()) "—" else "≈ " + speeds.average().roundToInt() + " km/h"
+                    Text(stringResource(R.string.vision_delayed) + " " + filtered.count { it.train.delayMinutes > 0 } +
+                        "    ·    " + stringResource(R.string.vision_avg) + " " + avg, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.vision_day), Modifier.padding(top=14.dp), style = MaterialTheme.typography.labelLarge)
+                    val accent = MaterialTheme.colorScheme.primary
+                    Canvas(Modifier.fillMaxWidth().padding(vertical=10.dp).height(62.dp)) {
+                        val peak = (history.filterNotNull().maxOrNull() ?: 1).coerceAtLeast(1)
+                        val step = size.width/24
+                        history.forEachIndexed { index, n ->
+                            val x = step*(index+.5f)
+                            drawLine(if(n==null) accent.copy(alpha=.22f) else accent, Offset(x,size.height),
+                                Offset(x,size.height - if(n==null) 1.dp.toPx() else maxOf(3.dp.toPx(),size.height*n/peak)),step*.65f)
+                        }
+                    }
+                    Text(stringResource(R.string.vision_missing), style=MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.v2_operators), Modifier.padding(top=12.dp), style = MaterialTheme.typography.labelMedium)
                     Row(Modifier.fillMaxWidth().padding(vertical=8.dp).height(12.dp)) {
                         counts.forEach { (key,n) ->
@@ -101,6 +124,7 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit) {
             }
         }
     }
+    if (standalone) content() else ModalBottomSheet(onDismissRequest = close) { content() }
 }
 
 @Composable

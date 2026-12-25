@@ -350,6 +350,26 @@
     <string name="v2_north">Курс · %1$d°</string>
     <string name="v2_3d">Наклон карты</string>
     <string name="v2_operators">Доли перевозчиков</string>
+    <string name="vision_controls">Настроить</string>
+    <string name="vision_blur">Размытие</string>
+    <string name="vision_opacity">Непрозрачность стекла</string>
+    <string name="vision_start">Экран при следующем запуске</string>
+    <string name="vision_center">Центральная вкладка</string>
+    <string name="vision_haptic">Виброотклик</string>
+    <string name="vision_levels">Выкл.|Лёгкий|Сильный</string>
+    <string name="vision_eco">Энергосбережение</string>
+    <string name="vision_collection">Коллекция</string>
+    <string name="vision_radar">Радар</string>
+    <string name="vision_news">Что нового в Rail Vision</string>
+    <string name="vision_note">Смотрите плотность движения на карте и активность за сутки в Радаре. Планировщик доступен с табло. Стартовый экран и стиль стекла можно выбрать в настройках.</string>
+    <string name="vision_labels">Номера поездов</string>
+    <string name="vision_heat">Плотность движения</string>
+    <string name="vision_size">Размер маркеров</string>
+    <string name="vision_day">За 24 ч · замеры на устройстве</string>
+    <string name="vision_delayed">С задержкой</string>
+    <string name="vision_avg">Средняя скорость</string>
+    <string name="vision_tools">Инструменты карты</string>
+    <string name="vision_missing">Пробелы означают отсутствие замеров</string>
 </resources>
 
 

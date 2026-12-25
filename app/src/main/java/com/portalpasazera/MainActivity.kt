@@ -46,42 +46,44 @@ class MainActivity : ComponentActivity() {
         settings = SettingsRepository(this)
         enableEdgeToEdge()
         setContent {
-            val themeMode by settings.themeMode.collectAsStateWithLifecycle()
-            val designStyle by settings.designStyle.collectAsStateWithLifecycle()
-            val accent by settings.accent.collectAsStateWithLifecycle()
-            val darkTheme = when (themeMode) {
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-            }
-            // Keep status/navigation bar icons in sync with the in-app theme,
-            // not just the system one.
-            SideEffect {
-                WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
+            com.portalpasazera.ui.VisionRoot {
+                val themeMode by settings.themeMode.collectAsStateWithLifecycle()
+                val designStyle by settings.designStyle.collectAsStateWithLifecycle()
+                val accent by settings.accent.collectAsStateWithLifecycle()
+                val darkTheme = when (themeMode) {
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 }
-            }
-            PortalPasazeraTheme(darkTheme = darkTheme, dynamicColor = false, designStyle = designStyle, accent = accent) {
-                PortalBackground(modifier = Modifier.fillMaxSize()) {
-                    // Single source of truth for default text/icon colors.
-                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-                        val viewModel: AppViewModel = viewModel(
-                        factory = viewModelFactory {
-                            initializer {
-                                AppViewModel(this@MainActivity.application, settings)
+                // Keep status/navigation bar icons in sync with the in-app theme,
+                // not just the system one.
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !darkTheme
+                        isAppearanceLightNavigationBars = !darkTheme
+                    }
+                }
+                PortalPasazeraTheme(darkTheme = darkTheme, dynamicColor = false, designStyle = designStyle, accent = accent) {
+                    PortalBackground(modifier = Modifier.fillMaxSize()) {
+                        // Single source of truth for default text/icon colors.
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+                            val viewModel: AppViewModel = viewModel(
+                            factory = viewModelFactory {
+                                initializer {
+                                    AppViewModel(this@MainActivity.application, settings)
+                                }
                             }
-                        }
-                    )
-                        val language by settings.language.collectAsStateWithLifecycle()
-                        val config = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
-                        config.setLocale(java.util.Locale.forLanguageTag(language.tag))
-                        val localized = androidx.compose.runtime.remember(config) { android.view.ContextThemeWrapper(this@MainActivity, 0).apply { applyOverrideConfiguration(config) } }
-                        CompositionLocalProvider(
-                            androidx.compose.ui.platform.LocalConfiguration provides config,
-                            androidx.compose.ui.platform.LocalContext provides localized
-                        ) {
-                        PortalApp(viewModel = viewModel, settings = settings, widgetTripId = intent.getStringExtra("widget_trip_id"))
+                        )
+                            val language by settings.language.collectAsStateWithLifecycle()
+                            val config = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
+                            config.setLocale(java.util.Locale.forLanguageTag(language.tag))
+                            val localized = androidx.compose.runtime.remember(config) { android.view.ContextThemeWrapper(this@MainActivity, 0).apply { applyOverrideConfiguration(config) } }
+                            CompositionLocalProvider(
+                                androidx.compose.ui.platform.LocalConfiguration provides config,
+                                androidx.compose.ui.platform.LocalContext provides localized
+                            ) {
+                            PortalApp(widgetBoard = intent.getBooleanExtra("widget_board", false), viewModel = viewModel, settings = settings, widgetTripId = intent.getStringExtra("widget_trip_id"))
+                            }
                         }
                     }
                 }

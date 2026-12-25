@@ -68,13 +68,15 @@ private fun cell(p: MapPoint, zoom: Double): Pair<Int, Int> {
 }
 
 @Composable
-fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSettings: () -> Unit, onTrainClick: (String) -> Unit) {
+fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radarPick: MutableState<MapSegment?>, onSettings: () -> Unit, onTrainClick: (String) -> Unit) {
     val context = LocalContext.current
     var mode by rememberSaveable { mutableIntStateOf(0) }
     var radar by remember { mutableStateOf(false) }
     var company by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("") }
     androidx.activity.compose.BackHandler(fullMap.value) { fullMap.value = false }
+    val vision = com.portalpasazera.ui.LocalVision.current
+    var toolsOpen by rememberSaveable { mutableStateOf(true) }
     val mapStyle = remember(context, mode) {
         if (mode == 1) context.assets.open("map-light.json").bufferedReader().use { it.readText() }
         else if (mode == 2) satelliteStyle
@@ -124,7 +126,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
     var delayedOnly by remember { mutableStateOf(false) }
     var filters by remember { mutableStateOf(false) }
 
-    val glass = com.portalpasazera.ui.theme.PortalTheme.isGlass && com.portalpasazera.ui.components.GlassEffects.canBlur()
+    val glass = !vision.eco && com.portalpasazera.ui.theme.PortalTheme.isGlass && com.portalpasazera.ui.components.GlassEffects.canBlur()
     var capturing by remember { mutableStateOf(false) }
     fun capture() {
         if (!glass || capturing || !mapView.isAttachedToWindow) return
@@ -198,7 +200,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
         }
         onDispose { disposed = true; removeListener() }
     }
-    LaunchedEffect(if (following) null else viewport, following) {
+    LaunchedEffect(if (following) null else viewport, following, vision.eco) {
         if (viewport == null) return@LaunchedEffect
         kotlinx.coroutines.delay(350)
         while (true) {
@@ -220,7 +222,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
                 segments = (cache[area] ?: segments).map { it.copy(train = it.train.copy(dataSource = DataSourceStatus.CACHE)) }
                 feed = if (segments.isEmpty()) DataSourceStatus.OFFLINE else DataSourceStatus.CACHE
             }
-            kotlinx.coroutines.delay(60_000)
+            kotlinx.coroutines.delay(if (vision.eco) 120_000L else 60_000L)
         }
     }
     var tick by remember { mutableLongStateOf(Instant.now().epochSecond) }
@@ -266,6 +268,10 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
     LaunchedEffect(map, ready, filtered, routeId, routePaths) {
         if (!ready) return@LaunchedEffect
         val style = map?.style ?: return@LaunchedEffect
+        routeId?.let { id ->
+            style.getLayerAs<org.maplibre.android.style.layers.LineLayer>("route-focus")
+                ?.setProperties(org.maplibre.android.style.layers.PropertyFactory.lineColor(railInk(id).rgb))
+        }
         val (allLines, selectedLines) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             fun geoJson(paths: List<List<MapPoint>>): String = buildString {
                 append("""{"type":"FeatureCollection","features":[""")
@@ -299,6 +305,14 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
         selectedSegment = null
         following = false
     }
+    LaunchedEffect(ready, radarPick.value) {
+        val segment = radarPick.value ?: return@LaunchedEffect
+        if (ready) {
+            open(segment.train)
+            selectedSegment = segment
+            radarPick.value = null
+        }
+    }
     val selectedVehicle = active.find { it.second.train.id == routeId }
     val selectedPoint = selectedVehicle?.first
     val section = selectedVehicle?.second?.takeIf {
@@ -312,8 +326,9 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
         val camera = map ?: return@LaunchedEffect
         val point = selectedPoint ?: return@LaunchedEffect
         val pos = camera.projection.toScreenLocation(LatLng(point.lat, point.lon))
-        pos.y += mapView.height * .19f
-        camera.animateCamera(CameraUpdateFactory.newLatLng(camera.projection.fromScreenLocation(pos)), 340)
+        val zoomTarget = maxOf(11.0, camera.cameraPosition.zoom)
+        pos.y += mapView.height * .19f * Math.pow(2.0, camera.cameraPosition.zoom - zoomTarget).toFloat()
+        camera.animateCamera(CameraUpdateFactory.newLatLngZoom(camera.projection.fromScreenLocation(pos), zoomTarget), 340)
     }
     val visibleGroups by rememberUpdatedState(groups)
     val openCurrent by rememberUpdatedState<(TrainService) -> Unit>({ open(it) })
@@ -372,6 +387,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
         }
         Column(Modifier.align(Alignment.TopStart).padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
+                Triple(if (toolsOpen) Icons.Rounded.Close else Icons.Rounded.Menu, R.string.vision_tools, 8),
                 Triple(Icons.Rounded.Search, R.string.map_search, 2),
                 Triple(Icons.Rounded.FilterList, R.string.map_filter, 3),
                 Triple(Icons.Rounded.NotificationsNone, R.string.saved_smart_alerts, 4),
@@ -379,7 +395,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
                 Triple(Icons.Rounded.Radar, R.string.radar_title, 6),
                 Triple(if (fullMap.value) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, R.string.full_map, 7),
                 Triple(Icons.Rounded.Settings, R.string.nav_settings, 5)
-            ).forEach { (icon, label, action) ->
+            ).filter { toolsOpen || it.third >= 7 }.forEach { (icon, label, action) ->
                 MapGlass(if (backdrop != null && glass) mapHaze else null) {
                     IconButton(enabled = action != 0 || (ready && !locating), onClick = {
                         when (action) {
@@ -387,6 +403,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
                             3 -> filters = true
                             4 -> trackedOnly = !trackedOnly
                             6 -> radar = true
+                            8 -> toolsOpen = !toolsOpen
                             7 -> fullMap.value = !fullMap.value
                             5 -> onSettings()
                             0 -> locate()
@@ -416,14 +433,14 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
                 }.distinctBy { it.id }) { t -> TextButton(onClick = { search = false; open(t) }) { Text(t.number + " · " + t.destination.name) } }
             }
         } }, confirmButton = { TextButton(onClick = { search = false }) { Text(stringResource(R.string.common_back)) } })
-    if (radar) RadarPanel({ radar = false }) { segment ->
+    if (radar) RadarPanel({ radar = false }, { segment ->
         radar = false
         selectedSegment = segment
         val point = segment.estimate(Instant.now()) ?: segment.path.first()
         map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.lat, point.lon), 11.0))
         open(segment.train)
         selectedSegment = segment
-    }
+    })
     if (filters) AlertDialog(onDismissRequest = { filters = false }, title = { Text(stringResource(R.string.map_filter)) },
         text = { LazyColumn {
             item {
@@ -435,6 +452,18 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, onSet
                 map?.let { m -> m.animateCamera(CameraUpdateFactory.newCameraPosition(org.maplibre.android.camera.CameraPosition.Builder(m.cameraPosition).tilt(if(m.cameraPosition.tilt > 5) 0.0 else 52.0).build())) }
                 filters = false
             }) { Text(stringResource(R.string.v2_3d) + " · 2D / 3D") } }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.vision_labels), Modifier.weight(1f))
+                    Switch(vision.labels == "1", { vision.labels = if(it) "1" else "0" })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.vision_heat), Modifier.weight(1f))
+                    Switch(vision.heat == "1", { vision.heat = if(it) "1" else "0" })
+                }
+                Text(stringResource(R.string.vision_size) + " · " + (vision.marker.toFloat()*100).toInt() + "%")
+                Slider(vision.marker.toFloat(), { vision.marker = it.toString() }, valueRange = .7f..1.5f, steps=7)
+            }
             item {
                 Text(stringResource(R.string.board_carriers))
                 OperatorChips((segments.map { operatorCode(it.train.id) } + company).filter { it.isNotBlank() }

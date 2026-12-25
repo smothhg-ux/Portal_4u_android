@@ -350,6 +350,26 @@
     <string name="v2_north">Kierunek · %1$d°</string>
     <string name="v2_3d">Nachylenie mapy</string>
     <string name="v2_operators">Udział przewoźników</string>
+    <string name="vision_controls">Dostosuj</string>
+    <string name="vision_blur">Rozmycie</string>
+    <string name="vision_opacity">Krycie szkła</string>
+    <string name="vision_start">Ekran przy następnym uruchomieniu</string>
+    <string name="vision_center">Środkowa karta</string>
+    <string name="vision_haptic">Wibracje</string>
+    <string name="vision_levels">Wył.|Lekkie|Mocne</string>
+    <string name="vision_eco">Oszczędzanie energii</string>
+    <string name="vision_collection">Kolekcja</string>
+    <string name="vision_radar">Radar</string>
+    <string name="vision_news">Nowości w Rail Vision</string>
+    <string name="vision_note">Sprawdź natężenie ruchu na mapie i aktywność dobową w Radarze. Planer znajdziesz na tablicy. W ustawieniach wybierzesz ekran startowy i styl szkła.</string>
+    <string name="vision_labels">Numery pociągów</string>
+    <string name="vision_heat">Natężenie ruchu</string>
+    <string name="vision_size">Rozmiar znaczników</string>
+    <string name="vision_day">Ostatnie 24 h · lokalne pomiary</string>
+    <string name="vision_delayed">Opóźnione</string>
+    <string name="vision_avg">Średnia prędkość</string>
+    <string name="vision_tools">Narzędzia mapy</string>
+    <string name="vision_missing">Przerwy oznaczają brak pomiarów</string>
 </resources>
 
 
