@@ -370,6 +370,7 @@
     <string name="vision_avg">Средняя скорость</string>
     <string name="vision_tools">Инструменты карты</string>
     <string name="vision_missing">Пробелы означают отсутствие замеров</string>
+    <string name="patch_211">Проверка лёгкой и сильной вибрации при выборе, отклик на кнопках и время отправления по центру стеклянной карточки.</string>
 </resources>
 
 

@@ -75,6 +75,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
     var company by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("") }
     androidx.activity.compose.BackHandler(fullMap.value) { fullMap.value = false }
+    val touch = com.portalpasazera.ui.rememberTouch()
     val vision = com.portalpasazera.ui.LocalVision.current
     var toolsOpen by rememberSaveable { mutableStateOf(true) }
     val mapStyle = remember(context, mode) {
@@ -294,6 +295,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         style.getSourceAs<GeoJsonSource>("selected-lines")?.setGeoJson(selectedLines)
     }
     fun open(train: TrainService) {
+        touch()
         selectedSegment = active.find { it.second.train.id == train.id }?.second
         viewModel.selectMapTrain(train)
         sheetId = train.id
@@ -398,6 +400,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
             ).filter { toolsOpen || it.third >= 7 }.forEach { (icon, label, action) ->
                 MapGlass(if (backdrop != null && glass) mapHaze else null) {
                     IconButton(enabled = action != 0 || (ready && !locating), onClick = {
+                        touch()
                         when (action) {
                             2 -> search = true
                             3 -> filters = true
@@ -455,11 +458,11 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.vision_labels), Modifier.weight(1f))
-                    Switch(vision.labels == "1", { vision.labels = if(it) "1" else "0" })
+                    Switch(vision.labels == "1", { touch(); vision.labels = if(it) "1" else "0" })
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.vision_heat), Modifier.weight(1f))
-                    Switch(vision.heat == "1", { vision.heat = if(it) "1" else "0" })
+                    Switch(vision.heat == "1", { touch(); vision.heat = if(it) "1" else "0" })
                 }
                 Text(stringResource(R.string.vision_size) + " · " + (vision.marker.toFloat()*100).toInt() + "%")
                 Slider(vision.marker.toFloat(), { vision.marker = it.toString() }, valueRange = .7f..1.5f, steps=7)
@@ -475,7 +478,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
             }
             item { Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.map_delayed_only), Modifier.weight(1f))
-            Switch(delayedOnly, { delayedOnly = it }) } }
+            Switch(delayedOnly, { touch(); delayedOnly = it }) } }
         } }, confirmButton = { TextButton(onClick = { filters = false }) { Text(stringResource(R.string.common_back)) } })
     selectedTrain?.takeIf { it.id == sheetId }?.let { train ->
         val sections = remember(segments, train.id, profile) {

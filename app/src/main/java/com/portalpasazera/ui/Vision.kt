@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.*
 import com.portalpasazera.R
 import com.portalpasazera.data.*
 import com.portalpasazera.ui.components.PortalCard
@@ -59,20 +58,14 @@ fun VisionRoot(content:@Composable ()->Unit){
     val ctx = LocalContext.current
     val v = remember { Vision(ctx.applicationContext) }
     val base = LocalHapticFeedback.current
-    val feedback = remember(base,v.feedback) { object : HapticFeedback {
-        override fun performHapticFeedback(hapticFeedbackType:HapticFeedbackType) {
-            when(v.feedback) {
-                "1" -> base.performHapticFeedback(hapticFeedbackType)
-                "2" -> base.performHapticFeedback(HapticFeedbackType.LongPress)
-            }
-        }
-    } }
+    val feedback = remember(base, v) { PortalHaptics(ctx.applicationContext, v, base) }
     CompositionLocalProvider(LocalVision provides v, LocalHapticFeedback provides feedback, content=content)
 }
 
 @Composable
 fun VisionControls(settings:SettingsRepository, glass:Boolean){
     val v=LocalVision.current
+    val touch = rememberTouch()
     var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     PortalCard(Modifier.padding(horizontal=16.dp)){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -84,6 +77,7 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
                         FilterChip(
                             selected = if (glass) style == v.style else style == classic,
                             onClick = {
+                                touch()
                                 if (style != classic) v.style = style
                                 settings.setDesignStyle(if (style == classic) DesignStyle.CLASSIC else DesignStyle.LIQUID_GLASS)
                             },
@@ -93,7 +87,21 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
                     }
                 }
             }
-            TextButton({expanded=!expanded}){Text(stringResource(R.string.vision_controls)+if(expanded)"  −" else "  +")}
+            Text(stringResource(R.string.vision_haptic), style = MaterialTheme.typography.labelLarge)
+            val levels = stringResource(R.string.vision_levels).split('|')
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                levels.forEachIndexed { index, label ->
+                    FilterChip(
+                        selected = v.feedback == index.toString(),
+                        onClick = {
+                            v.feedback = index.toString()
+                            touch()
+                        },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            TextButton({touch(); expanded=!expanded}){Text(stringResource(R.string.vision_controls)+if(expanded)"  −" else "  +")}
             if(expanded){
                 if(glass){
                     Text(stringResource(R.string.vision_blur)+" · "+v.blur+" dp")
@@ -104,7 +112,7 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
                 var input by remember(v.hex) { mutableStateOf(v.hex) }
                 OutlinedTextField(input,{input=it.trimStart('#').filter { c->c.digitToIntOrNull(16)!=null }.take(6).uppercase()},
                     label={Text("#RRGGBB")},singleLine=true,trailingIcon={
-                        TextButton({v.hex=input},enabled=input.length==6 || input.isEmpty()){Text("OK")}
+                        TextButton({touch(); v.hex=input},enabled=input.length==6 || input.isEmpty()){Text("OK")}
                     })
                 Text(stringResource(R.string.vision_start))
                 val destinations=listOf("live-map","board","radar","favorites","planner")
@@ -112,12 +120,9 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
                 RailOptions(labels,labels[destinations.indexOf(v.start).coerceAtLeast(0)],false){v.start=destinations[labels.indexOf(it)]}
                 Text(stringResource(R.string.vision_center))
                 RailOptions(listOf(labels[2],labels[4]),if(v.central=="radar")labels[2] else labels[4],false){v.central=if(it==labels[2])"radar" else "planner"}
-                Text(stringResource(R.string.vision_haptic))
-                val options=stringResource(R.string.vision_levels).split('|')
-                RailOptions(options,options[v.feedback.toInt()],false){v.feedback=options.indexOf(it).toString()}
                 Row(verticalAlignment=Alignment.CenterVertically){
                     Text(stringResource(R.string.vision_eco),Modifier.weight(1f))
-                    Switch(v.eco,{v.power=if(it)"1" else "0"})
+                    Switch(v.eco,{touch(); v.power=if(it)"1" else "0"})
                 }
             }
         }

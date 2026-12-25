@@ -236,8 +236,8 @@ fun BoardScreen(
                     isLoading = state.isLoading,
                     atStationMode = state.atStationMode,
                     onToggleFavorite = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.toggleFavoriteStation(state.selectedStation.id) },
-                    onSetHome = { viewModel.setHomeStation(state.selectedStation.id) },
-                    onToggleAtStation = { viewModel.toggleAtStationMode() },
+                    onSetHome = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.setHomeStation(state.selectedStation.id) },
+                    onToggleAtStation = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.toggleAtStationMode() },
                     onRefresh = { viewModel.refreshBoard() }
                 )
             }
@@ -286,7 +286,7 @@ fun BoardScreen(
                         period = state.period,
                         onPeriod = viewModel::setBoardPeriod,
                         timeOfDay = state.timeOfDay,
-                        onTimeOfDay = viewModel::setTimeOfDay,
+                        onTimeOfDay = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.setTimeOfDay(it) },
                         sortByActual = state.sortByActual,
                         onSortChange = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.setSortByActual(it) }
                     )
@@ -320,7 +320,7 @@ fun BoardScreen(
                         Spacer(Modifier.height(16.dp))
                         AtStationCard(
                             entry = next,
-                            onClick = { onTrainClick(next.train.id) },
+                            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onTrainClick(next.train.id) },
                             modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge)
                         )
                     }
@@ -402,7 +402,7 @@ fun BoardScreen(
                         BoardRow(
                             entry = entry,
                             nameFirst = nameFirst,
-                            onClick = { onTrainClick(entry.train.id) },
+                            onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onTrainClick(entry.train.id) },
                             onStopMapClick = { stopMapTrain = entry.train },
                             tracked = tracked.any { it.id == entry.train.id && it.date == (entry.train.serviceDate ?: RailwayClock.today()) },
                             onTrack = { trackingAction(entry.train) },
@@ -791,6 +791,7 @@ private fun BoardRow(
     val textSecondary = if (dark) Color(0xFF9AA7B0) else MaterialTheme.colorScheme.onSurfaceVariant
     val accent = statusAccent(entry.status, entry.delayMinutes)
     val rarity = TrainRarityCatalog.resolve(entry.train)
+    val glass = PortalTheme.isGlass
 
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
@@ -842,15 +843,30 @@ private fun BoardRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .drawBehind {
-                        drawRoundRect(accent, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * .22f),
-                            size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height * .56f),
+                        if (glass) {
+                            val center = androidx.compose.ui.geometry.Offset(0f, size.height / 2)
+                            val radius = 92.dp.toPx()
+                            drawCircle(
+                                brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                    listOf(accent.copy(alpha = if (dark) .105f else .07f), accent.copy(alpha = 0f)),
+                                    center, radius
+                                ),
+                                radius = radius, center = center
+                            )
+                        }
+                        drawRoundRect(accent, topLeft = androidx.compose.ui.geometry.Offset(if (glass) 5.dp.toPx() else 0f, size.height * .22f),
+                            size = androidx.compose.ui.geometry.Size(if (glass) 2.5.dp.toPx() else 4.dp.toPx(), size.height * .56f),
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
                     }
-                    .padding(horizontal = 12.dp, vertical = if (PortalTheme.isGlass) 14.dp else 9.dp),
+                    .padding(start = if (glass) 15.dp else 12.dp, end = 12.dp,
+                        top = if (glass) 14.dp else 9.dp, bottom = if (glass) 14.dp else 9.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                // Departure ticket
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // Center the whole time stack, including the scheduled time and delay.
+                Column(
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     AnimatedContent(
                         targetState = entry.actualTime to entry.delayMinutes,
                         transitionSpec = {

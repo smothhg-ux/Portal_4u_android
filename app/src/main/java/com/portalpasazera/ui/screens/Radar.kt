@@ -28,9 +28,10 @@ internal const val satelliteStyle = """{"version":8,"sources":{"earth":{"type":"
 
 @Composable
 internal fun RailOptions(values: List<String>, current: String, reset: Boolean = true, change: (String)->Unit) {
+    val touch = com.portalpasazera.ui.rememberTouch()
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if(reset) FilterChip(current.isEmpty(), { change("") }, { Text(stringResource(R.string.common_all)) })
-        values.forEach { v -> FilterChip(current == v, { change(v) }, { Text(v) }) }
+        if(reset) FilterChip(current.isEmpty(), { touch(); change("") }, { Text(stringResource(R.string.common_all)) })
+        values.forEach { v -> FilterChip(current == v, { touch(); change(v) }, { Text(v) }) }
     }
 }
 
@@ -173,10 +174,11 @@ internal fun SectionChart(parts: List<MapSegment>, tick: Long, accent: Color, fu
 
 @Composable
 internal fun OperatorChips(counts: Map<String, Int>, code: String, onChange: (String) -> Unit) {
+    val touch = com.portalpasazera.ui.rememberTouch()
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FilterChip(code.isEmpty(), { onChange("") }, { Text(stringResource(R.string.common_all)) })
+        FilterChip(code.isEmpty(), { touch(); onChange("") }, { Text(stringResource(R.string.common_all)) })
         counts.forEach { (key, n) ->
-            FilterChip(code == key, { onChange(if (key == code) "" else key) },
+            FilterChip(code == key, { touch(); onChange(if (key == code) "" else key) },
                 label = { Text(if (n > 0) "$key · $n" else key) },
                 leadingIcon = { Box(Modifier.size(12.dp).background(Color(railInk("_PLK_" + key + "_").rgb), CircleShape)) })
         }

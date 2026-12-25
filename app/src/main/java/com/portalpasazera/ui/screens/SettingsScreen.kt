@@ -93,6 +93,7 @@ fun SettingsScreen(
     }
     val glassNotice by settings.glassCrashNotice.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val touch = com.portalpasazera.ui.rememberTouch()
     val vision = com.portalpasazera.ui.LocalVision.current
     val versionInfo = remember(context) { versionInfo(context) }
 
@@ -193,7 +194,7 @@ fun SettingsScreen(
                         })
                         androidx.compose.material3.FilterChip(
                             selected = vision.hex.isEmpty() && accent == color,
-                            onClick = { vision.hex = ""; settings.setAccent(color) },
+                            onClick = { touch(); vision.hex = ""; settings.setAccent(color) },
                             shape = RoundedCornerShape(999.dp),
                             label = { Text(label, modifier = Modifier.padding(start = 4.dp, end = 2.dp)) },
                             colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
@@ -250,13 +251,14 @@ fun SettingsScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 CompanyLimitSelector(
                     limit = companyLimit,
-                    onLimitChange = settings::setCompanyLimit
+                    onLimitChange = { touch(); settings.setCompanyLimit(it) }
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 VisibleCompaniesSelector(
                     companies = companies,
                     visible = visibleCompanies,
                     onToggle = { company ->
+                        touch()
                         val all = companies.map { it.id }.toSet()
                         val current = visibleCompanies.ifEmpty { all }
                         val next = if (company.id in current) current - company.id else current + company.id
@@ -467,11 +469,12 @@ private fun SettingsOptionRow(
     icon: ImageVector? = null,
     subtitle: String? = null
 ) {
+    val touch = com.portalpasazera.ui.rememberTouch()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.09f) else androidx.compose.ui.graphics.Color.Transparent)
-            .clickable(onClick = onClick)
+            .clickable { touch(); onClick() }
             .padding(start = 18.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -514,6 +517,7 @@ private data class ChangelogEntry(
 )
 
 private val changelog = listOf(
+    ChangelogEntry("2.1.1", R.string.vision_haptic, listOf(R.string.patch_211)),
     ChangelogEntry("2.1.0", R.string.vision_news, listOf(R.string.vision_note)),
     ChangelogEntry("2.0.0", R.string.radar_title, listOf(
         R.string.v2_layers, R.string.v2_radar, R.string.v2_collection
@@ -564,10 +568,12 @@ private fun SettingsSwitchRow(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val touch = com.portalpasazera.ui.rememberTouch()
+    val change: (Boolean) -> Unit = { touch(); onCheckedChange(it) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .clickable(enabled = enabled) { change(!checked) }
             .padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -595,7 +601,7 @@ private fun SettingsSwitchRow(
             )
         }
         Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = if (enabled) onCheckedChange else null, enabled = enabled)
+        Switch(checked = checked, onCheckedChange = if (enabled) change else null, enabled = enabled)
     }
 }
 

@@ -370,6 +370,7 @@
     <string name="vision_avg">Średnia prędkość</string>
     <string name="vision_tools">Narzędzia mapy</string>
     <string name="vision_missing">Przerwy oznaczają brak pomiarów</string>
+    <string name="patch_211">Podgląd lekkich i mocnych wibracji, więcej reakcji na dotyk i wyśrodkowane godziny odjazdu na szklanych kartach.</string>
 </resources>
 
 

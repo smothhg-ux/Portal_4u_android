@@ -364,6 +364,7 @@
     <string name="vision_avg">Mean speed</string>
     <string name="vision_tools">Map tools</string>
     <string name="vision_missing">Gaps indicate missing samples</string>
+    <string name="patch_211">Light and strong vibration previews, more touch feedback and centred departure times on glass cards.</string>
 </resources>
 
 

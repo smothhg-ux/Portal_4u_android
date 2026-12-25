@@ -31,12 +31,15 @@ half4 main(float2 p) {
     half4 c = background.eval(base);
     half r = background.eval(base - n * bend * 0.045).r;
     half b = background.eval(base + n * bend * 0.045).b;
-    float angle = dot(n, light);
-    float edge = 1.0 - smoothstep(0.0, 1.35 * density, abs(d));
-    float specular = pow(abs(angle), 5.0);
-    float highlight = (0.09 + specular * 0.58) * edge;
-    float reflection = (0.025 + 0.095 * specular) * band * band;
-    float sky = 0.032 * (1.0 - smoothstep(0.0, sz.y * 0.68, p.y));
+    // Break up straight reflections into opposing arcs that move with device tilt.
+    float2 uv = p / sz - 0.5;
+    float2 normal = normalize(n + uv * 1.55);
+    float angle = dot(normal, light);
+    float edge = 1.0 - smoothstep(0.0, 1.05 * density, abs(d));
+    float specular = pow(clamp(abs(angle), 0.0, 1.0), 9.0);
+    float highlight = (0.055 + specular * (angle > 0.0 ? 0.49 : 0.30)) * edge;
+    float reflection = (0.012 + 0.075 * specular) * band * band;
+    float sky = 0.024 * (1.0 - smoothstep(0.0, sz.y * 0.76, p.y));
     float noise = (fract(sin(dot(p, float2(12.9898,78.233))) * 43758.5453) - 0.5) / 255.0;
     return half4(clamp(half3(r, c.g, b) + half3(highlight + reflection + sky + noise), half3(0.0), half3(1.0)), c.a);
 }
@@ -45,7 +48,7 @@ half4 main(float2 p) {
 /** Apply to the backdrop only. The shader is retained for the lifetime of the surface. */
 @Composable
 fun Modifier.refractedGlass(radius: Dp = 20.dp): Modifier {
-    if (Build.VERSION.SDK_INT < 33 || !GlassEffects.canBlur()) return this
+    if (Build.VERSION.SDK_INT < 33 || !GlassEffects.canBlur() || com.portalpasazera.ui.LocalVision.current.eco) return this
     val shader = remember { runCatching { RuntimeShader(REFRACTION) }
         .onFailure { android.util.Log.w("PortalGlass", "Shader unavailable", it) }.getOrNull() }
         ?: return this
