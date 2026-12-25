@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,6 +71,9 @@ private fun cell(p: MapPoint, zoom: Double): Pair<Int, Int> {
 @Composable
 fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radarPick: MutableState<MapSegment?>, onSettings: () -> Unit, onTrainClick: (String) -> Unit) {
     val context = LocalContext.current
+    var replay by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(replay) { replay=false }
+    var origin by remember { mutableStateOf(androidx.compose.ui.graphics.TransformOrigin.Center) }
     var mode by rememberSaveable { mutableIntStateOf(0) }
     var radar by remember { mutableStateOf(false) }
     var company by rememberSaveable { mutableStateOf("") }
@@ -79,12 +83,13 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
     val vision = com.portalpasazera.ui.LocalVision.current
     var toolsOpen by rememberSaveable { mutableStateOf(true) }
     val mapStyle = remember(context, mode) {
-        if (mode == 1) context.assets.open("map-light.json").bufferedReader().use { it.readText() }
-        else if (mode == 2) satelliteStyle
-        else
-        context.assets.open("map-dark.json").bufferedReader().use { it.readText() }
+        if (mode == 2) satelliteStyle else {
+            val file = if(mode==1) "map-light.json" else "map-dark.json"
+            railStyle(context.assets.open(file).bufferedReader().use { it.readText() },mode==1)
+        }
     }
     val owner = LocalLifecycleOwner.current
+    var visible by remember(owner) { mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
     val board by viewModel.board.collectAsStateWithLifecycle()
     val selectedTrain by viewModel.selectedTrain.collectAsStateWithLifecycle()
     val mapView = remember(context) {
@@ -147,10 +152,10 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
     DisposableEffect(mapView, owner) {
         val observer = LifecycleEventObserver { _, e ->
             when (e) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_START -> { visible=true; mapView.onStart() }
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_STOP -> { visible=false; mapView.onStop() }
                 else -> Unit
             }
         }
@@ -201,7 +206,8 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         }
         onDispose { disposed = true; removeListener() }
     }
-    LaunchedEffect(if (following) null else viewport, following, vision.eco) {
+    LaunchedEffect(if (following) null else viewport, following, vision.eco, replay, visible) {
+        if (!visible || replay) return@LaunchedEffect
         if (viewport == null) return@LaunchedEffect
         kotlinx.coroutines.delay(350)
         while (true) {
@@ -218,6 +224,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
                 cache[area] = segments
                 if (cache.size > 8) cache.remove(cache.keys.first())
                 feed = DataSourceStatus.LIVE
+                recordFrame(context,segments,Instant.now().epochSecond)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) {
                 segments = (cache[area] ?: segments).map { it.copy(train = it.train.copy(dataSource = DataSourceStatus.CACHE)) }
@@ -227,7 +234,12 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         }
     }
     var tick by remember { mutableLongStateOf(Instant.now().epochSecond) }
-    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); tick = Instant.now().epochSecond } }
+    LaunchedEffect(visible,replay) {
+        while (visible && !replay) {
+            tick = Instant.now().epochSecond
+            kotlinx.coroutines.delay(1000)
+        }
+    }
     val filtered = remember(segments, tracked, delayedOnly, trackedOnly, company, category) {
         segments.filter { part ->
             (company.isEmpty() || operatorCode(part.train.id) == company) &&
@@ -266,6 +278,11 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Exception) { /* Keep the available map segments. */ }
     }
+    LaunchedEffect(map, ready, vision.lines, replay) {
+        if(ready) map?.style?.getLayer("rail-lines-layer")?.setProperties(PropertyFactory.visibility(if(replay) "none" else "visible"))
+        if(ready) for (layer in listOf("transportation","transportation_name")) map?.style?.getLayer("rail-ref22-$layer")?.setProperties(
+            PropertyFactory.visibility(if(vision.lines=="1") "visible" else "none"))
+    }
     LaunchedEffect(map, ready, filtered, routeId, routePaths) {
         if (!ready) return@LaunchedEffect
         val style = map?.style ?: return@LaunchedEffect
@@ -303,6 +320,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         viewModel.enrichMapTrain()
     }
     fun close() {
+        origin=androidx.compose.ui.graphics.TransformOrigin.Center
         sheetId = null
         selectedSegment = null
         following = false
@@ -332,7 +350,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         pos.y += mapView.height * .19f * Math.pow(2.0, camera.cameraPosition.zoom - zoomTarget).toFloat()
         camera.animateCamera(CameraUpdateFactory.newLatLngZoom(camera.projection.fromScreenLocation(pos), zoomTarget), 340)
     }
-    val visibleGroups by rememberUpdatedState(groups)
+    val visibleGroups by rememberUpdatedState(if(replay) emptyList() else groups)
     val openCurrent by rememberUpdatedState<(TrainService) -> Unit>({ open(it) })
     DisposableEffect(map, ready) {
         val camera = map
@@ -351,7 +369,12 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
             val trains = hits.takeWhile { it.first <= hit.first + 3f }
                 .flatMap { it.second }.map { it.second.train }.distinctBy { it.id }
             when {
-                trains.size == 1 -> openCurrent(trains.first())
+                trains.size == 1 -> {
+                    origin = androidx.compose.ui.graphics.TransformOrigin(
+                        (tap.x/mapView.width.coerceAtLeast(1)).coerceIn(0f,1f),
+                        (tap.y/mapView.height.coerceAtLeast(1)).coerceIn(0f,1f))
+                    openCurrent(trains.first())
+                }
                 camera.cameraPosition.zoom < 14 -> camera.animateCamera(
                     CameraUpdateFactory.newLatLngZoom(LatLng(point.lat, point.lon), camera.cameraPosition.zoom + 2))
                 else -> choices = trains
@@ -370,7 +393,15 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         }
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize()
             .onGloballyPositioned { bounds = it.positionInRoot() to it.size })
-        if (ready) map?.let { TrainOverlay(it, groups, routeId) }
+        if (visible && ready && replay) map?.let { Replay(it) { replay=false } }
+        if (!replay) {
+        if (ready) map?.let {
+            val area=viewport
+            if (visible && vision.lines=="1" && area!=null && area.zoom>=10 && !following &&
+                area.south<55 && area.north>49 && area.west<24.3 && area.east>14) LineNumbers(it,area)
+            if (visible && vision.animate && routeId!=null) RouteFlow(it,routePaths,railInk(routeId).rgb)
+            TrainOverlay(it, groups, routeId)
+        }
         MapGlass(if (backdrop != null && glass) mapHaze else null, Modifier.align(Alignment.TopEnd).padding(12.dp)) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -387,17 +418,18 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
                 color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
         }
-        Column(Modifier.align(Alignment.TopStart).padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.align(Alignment.TopStart).padding(12.dp).then(if(vision.animate) Modifier.animateContentSize() else Modifier).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple(if (toolsOpen) Icons.Rounded.Close else Icons.Rounded.Menu, R.string.vision_tools, 8),
                 Triple(Icons.Rounded.Search, R.string.map_search, 2),
                 Triple(Icons.Rounded.FilterList, R.string.map_filter, 3),
                 Triple(Icons.Rounded.NotificationsNone, R.string.saved_smart_alerts, 4),
                 Triple(Icons.Rounded.Navigation, R.string.loc_me, 0),
+                Triple(Icons.Rounded.History, R.string.ex_replay, 9),
                 Triple(Icons.Rounded.Radar, R.string.radar_title, 6),
                 Triple(if (fullMap.value) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, R.string.full_map, 7),
                 Triple(Icons.Rounded.Settings, R.string.nav_settings, 5)
-            ).filter { toolsOpen || it.third >= 7 }.forEach { (icon, label, action) ->
+            ).filter { toolsOpen || it.third in 7..8 }.forEach { (icon, label, action) ->
                 MapGlass(if (backdrop != null && glass) mapHaze else null) {
                     IconButton(enabled = action != 0 || (ready && !locating), onClick = {
                         touch()
@@ -406,6 +438,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
                             3 -> filters = true
                             4 -> trackedOnly = !trackedOnly
                             6 -> radar = true
+                            9 -> replay = true
                             8 -> toolsOpen = !toolsOpen
                             7 -> fullMap.value = !fullMap.value
                             5 -> onSettings()
@@ -422,6 +455,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         Text(stringResource(if (trackedOnly && filtered.isEmpty()) R.string.no_visible_tracked else R.string.map_schedule_estimate), Modifier.align(Alignment.BottomCenter)
             .padding(bottom = 26.dp).background(Color(0xff13191e), CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
             color = Color(0xffb5c2c9), style = MaterialTheme.typography.labelSmall)
+    }
     }
     if (choices.isNotEmpty()) MapTrainChoices(choices, { choices = emptyList() }) { train ->
         choices = emptyList()
@@ -457,6 +491,10 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
             }) { Text(stringResource(R.string.v2_3d) + " · 2D / 3D") } }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.ex_lines), Modifier.weight(1f))
+                    Switch(vision.lines == "1", { touch(); vision.lines = if(it) "1" else "0" })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.vision_labels), Modifier.weight(1f))
                     Switch(vision.labels == "1", { touch(); vision.labels = if(it) "1" else "0" })
                 }
@@ -484,7 +522,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         val sections = remember(segments, train.id, profile) {
             profile.ifEmpty { segments.filter { it.train.id == train.id }.distinctBy { it.departure }.sortedBy { it.departure } }
         }
-        TrainMapSheet(train, tick, speed, sections = sections, fullRoute = profile.isNotEmpty(), onDismiss = { close() },
+        TrainMapSheet(train, tick, speed, origin=origin, sections = sections, fullRoute = profile.isNotEmpty(), onDismiss = { close() },
             onDetails = { close(); onTrainClick(train.id) }, backdrop = backdrop.takeIf { glass },
             tracked = tracked.any { it.id == train.id && it.date == train.serviceDate },
             track = { tracking(train) }, following = following,

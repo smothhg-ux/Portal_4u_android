@@ -371,6 +371,31 @@
     <string name="vision_tools">Narzędzia mapy</string>
     <string name="vision_missing">Przerwy oznaczają brak pomiarów</string>
     <string name="patch_211">Podgląd lekkich i mocnych wibracji, więcej reakcji na dotyk i wyśrodkowane godziny odjazdu na szklanych kartach.</string>
+    <string name="ex_play">Pauza lub wznowienie</string>
+    <string name="ex_empty">Zostaw mapę otwartą, aby zebrać pierwszą próbkę.</string>
+    <string name="ex_record">Szacunki lokalne · do 3 h · pominięto luki</string>
+    <string name="ex_fast">Najszybszy dziś</string>
+    <string name="ex_late">Największe opóźnienie dziś</string>
+    <string name="ex_scope">Lokalne próbki radaru, najwyżej raz na minutę. Prędkości szacunkowe. Kursy mogą się powtarzać. Kreska oznacza brak danych.</string>
+    <string name="ex_week">7 dni · średnia liczba pociągów w próbce</string>
+    <string name="ex_samples">Próbki</string>
+    <string name="ex_rank">Bez zgłoszonego opóźnienia · % i obserwacje</string>
+    <string name="ex_region">Obserwacje wg województwa, szacunkowo</string>
+    <string name="ex_photo">Wybierz zdjęcie</string>
+    <string name="ex_card">Udostępnij obraz</string>
+    <string name="ex_model">Moja notatka · skład / model</string>
+    <string name="ex_error">Nie udało się otworzyć lub zapisać pliku</string>
+    <string name="ex_wall">Animowana tapeta</string>
+    <string name="ex_icon">Ikona aplikacji</string>
+    <string name="ex_motion">Animacje</string>
+    <string name="ex_dark">Pełna czerń w ciemnym motywie</string>
+    <string name="ex_lines">Numery linii · PLK (zoom 10+, wysyła obszar mapy)</string>
+    <string name="ex_news">Replay, radar regionalny, miesięczne zestawienia, karty do udostępniania i animowana tapeta. Replay korzysta z lokalnych szacunków z ostatnich 3 godzin otwarcia mapy.</string>
+    <string name="ex_replay">Replay</string>
+    <string name="ex_year">Rok (opcjonalnie)</string>
+    <string name="ex_stock">Tabor</string>
+    <string name="ex_gallery">Zdjęcia archiwalne</string>
+    <string name="prism_edges">Połysk krawędzi</string>
 </resources>
 
 

@@ -119,6 +119,10 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
         if (group.all { railInk(it.second.train.id) == first }) first else RailInk.OTHER
     } }
     val headings = remember(groups) { groups.map { direction(it.first().first, it.first().second.path) } }
+    val captions = remember { java.util.IdentityHashMap<MapSegment,String>() }
+    androidx.compose.runtime.SideEffect {
+        if(captions.size > 512) captions.clear()
+    }
     val ink = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
@@ -130,9 +134,9 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
     }
     val vision = com.portalpasazera.ui.LocalVision.current
     val heat = remember { android.graphics.RadialGradient(0f,0f,1f,0x68ff8032,0x00ff8032,android.graphics.Shader.TileMode.CLAMP) }
-    LaunchedEffect(groups, vision.eco) {
+    LaunchedEffect(groups, vision.animate) {
         fraction.snapTo(0f)
-        if(!vision.eco && groups.isNotEmpty()) fraction.animateTo(1f, androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing))
+        if(vision.animate && groups.isNotEmpty()) fraction.animateTo(1f, androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing))
     }
     val area = remember { android.graphics.RectF() }
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clipToBounds()) {
@@ -182,11 +186,16 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
                     ink.style = Paint.Style.FILL
                 }
                 if (labels || selected == segment.train.id) {
-                    val text = segment.train.number.take(14)
+                    val text = if(selected == segment.train.id || map.cameraPosition.zoom >= 13) captions.getOrPut(segment) {
+                        val speed=sectionSpeedKmh(segment.path,segment.departure,segment.arrival)
+                        segment.train.number.take(16) + (speed?.let { "  ·  ≈$it km/h" } ?: "")
+                    } else segment.train.number.take(14)
                     ink.textSize = 11 * density
                     val half = ink.measureText(text)/2 + 5*density
                     ink.color = 0xed10171f.toInt()
                     canvas.drawRoundRect(-half,-r-18*density,half,-r,6*density,6*density,ink)
+                    ink.color = colors[index].rgb
+                    canvas.drawRoundRect(-half,-r-17*density,-half+2*density,-r-density,density,density,ink)
                     ink.color = android.graphics.Color.WHITE
                     canvas.drawText(text,0f,-r-5*density,ink)
                 }

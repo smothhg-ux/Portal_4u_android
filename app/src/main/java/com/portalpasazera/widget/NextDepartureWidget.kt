@@ -32,6 +32,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import androidx.glance.ImageProvider
 import com.portalpasazera.MainActivity
 import com.portalpasazera.R
 import com.portalpasazera.data.BoardType
@@ -75,11 +76,11 @@ class NextDepartureWidget : GlanceAppWidget() {
             val mint = ColorProvider(Color(0xFF34D399))
             val white = ColorProvider(Color(0xFFF1F5F9))
             val muted = ColorProvider(Color(0xFFADBAC4))
-            Column(GlanceModifier.fillMaxSize().background(Color(0xFF13191E)).padding(12.dp)) {
+            Column(GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_explorer)).padding(14.dp)) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(state?.station?.name ?: localized.getString(R.string.app_name),
                         GlanceModifier.defaultWeight().clickable(actionStartActivity(open)),
-                        style = TextStyle(color = white, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                        style = TextStyle(color = mint, fontSize = 16.sp, fontWeight = FontWeight.Bold))
                     Text("↻", GlanceModifier.clickable(actionRunCallback<RefreshWidgetAction>()).padding(6.dp),
                         style = TextStyle(color = mint, fontSize = 20.sp))
                 }
@@ -94,7 +95,7 @@ class NextDepartureWidget : GlanceAppWidget() {
                     Row(GlanceModifier.fillMaxWidth().clickable(actionStartActivity(intent)).padding(vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(entry.actualTime.format(DateTimeFormatter.ofPattern("HH:mm")),
-                            style = TextStyle(color = mint, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                            style = TextStyle(color = if(entry.delayMinutes>0) ColorProvider(Color(0xffffbf66)) else white, fontSize = 16.sp, fontWeight = FontWeight.Bold))
                         Text("  ${entry.destinationLabel}", GlanceModifier.defaultWeight(),
                             style = TextStyle(color = white, fontSize = 13.sp))
                         Text(if (entry.delayMinutes > 0) localized.getString(R.string.delay_plus_min, entry.delayMinutes)

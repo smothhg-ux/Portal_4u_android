@@ -365,6 +365,31 @@
     <string name="vision_tools">Map tools</string>
     <string name="vision_missing">Gaps indicate missing samples</string>
     <string name="patch_211">Light and strong vibration previews, more touch feedback and centred departure times on glass cards.</string>
+    <string name="ex_play">Pause or resume</string>
+    <string name="ex_empty">Keep the live map open to record the first sample.</string>
+    <string name="ex_record">Local estimates · up to 3 h · gaps skipped</string>
+    <string name="ex_fast">Fastest today</string>
+    <string name="ex_late">Largest delay today</string>
+    <string name="ex_scope">Local radar samples, at most once per minute. Speeds are estimates. Observations can repeat. Missing days show a dash.</string>
+    <string name="ex_week">7 days · mean active trains per sample</string>
+    <string name="ex_samples">Samples</string>
+    <string name="ex_rank">No reported delay · % and observations</string>
+    <string name="ex_region">Estimated observations by region</string>
+    <string name="ex_photo">Choose photo</string>
+    <string name="ex_card">Share image</string>
+    <string name="ex_model">My note · rolling stock / model</string>
+    <string name="ex_error">Unable to open or save this file</string>
+    <string name="ex_wall">Live wallpaper</string>
+    <string name="ex_icon">App icon</string>
+    <string name="ex_motion">Animations</string>
+    <string name="ex_dark">Pure black in dark mode</string>
+    <string name="ex_lines">Line numbers · PLK (zoom 10+, shares map area)</string>
+    <string name="ex_news">Replay, regional radar, monthly summaries, image cards and live wallpaper. Replay uses local estimates from the last 3 hours while the map was open.</string>
+    <string name="ex_replay">Replay</string>
+    <string name="ex_year">Year (optional)</string>
+    <string name="ex_stock">Rolling stock</string>
+    <string name="ex_gallery">Archive photos</string>
+    <string name="prism_edges">Crystal highlights</string>
 </resources>
 
 

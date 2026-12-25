@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.Canvas
@@ -67,8 +68,13 @@ private fun RowScope.Action(icon: ImageVector, label: Int, active: Boolean = fal
 @Composable
 fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, sections: List<com.portalpasazera.data.MapSegment> = emptyList(), onDismiss: () -> Unit, onDetails: () -> Unit,
                   backdrop: ImageBitmap?, tracked: Boolean, track: () -> Unit, following: Boolean,
-                  follow: (() -> Unit)?, fullRoute: Boolean = false) {
+                  follow: (() -> Unit)?, origin: androidx.compose.ui.graphics.TransformOrigin, fullRoute: Boolean = false) {
     val context = LocalContext.current
+    val animate = com.portalpasazera.ui.LocalVision.current.animate
+    val entrance = remember(train.id) { androidx.compose.animation.core.Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(train.id) {
+        entrance.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio=.8f,stiffness=260f))
+    }
     val states = remember(train, tick, sections, fullRoute) {
         if (fullRoute && sections.size + 1 == train.stops.size && train.status != ServiceStatus.CANCELLED)
             timelineStates(sections.map { it.departure to it.arrival }, java.time.Instant.ofEpochSecond(tick))
@@ -81,7 +87,12 @@ fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, sections: List<c
     val haze = remember { HazeState() }
     var y by remember { mutableIntStateOf(0) }
     val windowHeight = context.resources.displayMetrics.heightPixels
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xff141922),
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier=Modifier.graphicsLayer {
+            transformOrigin=origin
+            scaleX=.63f+.37f*entrance.value
+            scaleY=.72f+.28f*entrance.value
+            alpha=entrance.value.coerceIn(0f,1f)
+        }, containerColor = Color(0xff141922),
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         scrimColor = Color.Black.copy(alpha = .06f), contentColor = Color.White, dragHandle = null) {
         val sheetView = androidx.compose.ui.platform.LocalView.current
@@ -207,6 +218,7 @@ fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, sections: List<c
                                 Text(stringResource(R.string.map_schedule_estimate), style = MaterialTheme.typography.bodySmall, color = muted)
                             }
                         }
+                        item { Panel { TrainStudio(train) } }
                         if (sections.isNotEmpty()) item { Panel { SectionChart(sections, tick, mint, fullRoute, stations) } }
                         item { Text(stringResource(R.string.train_route_timeline), Modifier.padding(vertical = 14.dp),
                             style = MaterialTheme.typography.titleLarge) }

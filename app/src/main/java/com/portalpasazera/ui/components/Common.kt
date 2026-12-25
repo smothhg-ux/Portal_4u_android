@@ -44,6 +44,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import com.portalpasazera.ui.prism
+import com.portalpasazera.ui.animatedTint
+import com.portalpasazera.ui.facets
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -482,25 +487,24 @@ fun PortalBackground(
     val vision = com.portalpasazera.ui.LocalVision.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.DisposableEffect(lifecycle, isGlass, vision.eco) {
+    androidx.compose.runtime.DisposableEffect(lifecycle, isGlass, vision.animate) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 context.getSystemService(android.hardware.SensorManager::class.java)?.let(GlassLight::start)
             }
             if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) GlassLight.stop()
         }
-        if (isGlass && !vision.eco && GlassEffects.canBlur()) lifecycle.addObserver(observer)
+        if (isGlass && vision.animate && GlassEffects.canBlur()) lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); GlassLight.stop() }
     }
     val ruleColor = MaterialTheme.colorScheme.outlineVariant
     val base = MaterialTheme.colorScheme.background
-    val aurora = vision.style == "Aurora"
-    val obsidian = isGlass && vision.style == "Obsidian"
-    val orbA = MaterialTheme.colorScheme.primary.copy(alpha = if(aurora) .23f else if (dark) 0.08f else 0.06f)
-    val orbB = (if(aurora) Color(0xff9061ff) else if (dark) Color(0xFF0F5A4A) else Color(0xFF34D399))
-        .copy(alpha = if(aurora) .21f else if (dark) 0.06f else 0.08f)
-    val orbC = (if (dark) Color(0xFFFFB443) else Color(0xFFFFB443))
-        .copy(alpha = if (dark) 0.08f else 0.08f)
+    val palette = vision.prism()
+    val obsidian = (dark && vision.black=="1") || (isGlass && vision.style=="Obsidian")
+    val intensity = if(dark) .235f else .19f
+    val orbA by animatedTint(palette.a.copy(alpha=intensity))
+    val orbB by animatedTint(palette.b.copy(alpha=intensity))
+    val orbC by animatedTint(palette.c.copy(alpha=intensity*.7f))
     val hazeState = remember { HazeState() }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -518,13 +522,7 @@ fun PortalBackground(
                     drawAmbientOrb(orbA, centerX = 0.86f, centerY = 0.11f, radiusFactor = 0.95f)
                     drawAmbientOrb(orbB, centerX = 0.05f, centerY = 0.45f, radiusFactor = 0.85f)
                     drawAmbientOrb(orbC, centerX = 0.45f, centerY = 0.70f, radiusFactor = 0.75f)
-                    // Reflections on the background only.
-                    for (i in 0..2) {
-                        val start = Offset(-size.width * .2f, size.height * (.36f + i * .22f))
-                        val end = Offset(size.width * 1.15f, start.y - size.width * .48f)
-                        drawLine(if (i == 1) orbC else orbA, start, end, 2.dp.toPx())
-                        drawLine(orbA, start + Offset(0f, 9.dp.toPx()), end + Offset(0f, 9.dp.toPx()), .65.dp.toPx())
-                    }
+                    facets(orbA,orbB,orbC,if(vision.animate) GlassLight.direction.first else 0f)
                     drawRect(
                         brush = Brush.verticalGradient(
                             0f to if (dark) Color.White.copy(alpha = 0.0f) else Color.White.copy(alpha = 0.22f),
@@ -615,16 +613,37 @@ fun PortalCard(
 
     val dark = PortalTheme.isDark
     val hazeState = LocalHazeState.current
-    val surface = tint ?: if (dark) Color(0xFF263440) else Color.White
-    val border = remember(dark, subdued) { if (dark) Brush.verticalGradient(
-        listOf(Color.White.copy(alpha = if (subdued) 0.14f else 0.22f), Color.Transparent)
-    ) else Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Transparent)) }
-    val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    val vision = com.portalpasazera.ui.LocalVision.current
+    val prism = vision.prism()
+    val neutral = vision.style=="Obsidian" || (dark && vision.black=="1")
+    val surface by animatedTint(tint ?: when {
+        dark && vision.black=="1" -> Color.Black
+        neutral -> if(dark) Color(0xFF19222B) else Color.White
+        dark -> androidx.compose.ui.graphics.lerp(Color(0xFF111C26),prism.b,.095f)
+        else -> androidx.compose.ui.graphics.lerp(Color.White,prism.a,.075f)
+    })
+    val edge = if(dark) Color.White else Color(0xff344962)
+    val shine = if(subdued) .11f else if(dark) .21f else .14f
+    val border = remember(dark,subdued,prism) { Brush.linearGradient(
+        0f to edge.copy(alpha=shine), .34f to edge.copy(alpha=.04f),
+        .67f to prism.a.copy(alpha=.1f), 1f to edge.copy(alpha=shine*.78f)
+    ) }
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed = source.collectIsPressedAsState()
+    val pressure = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pressed.value && vision.animate) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio=.68f, stiffness=650f),
+        label = "glass press"
+    )
+    val clickModifier = if (onClick != null) Modifier.clickable(source, indication=null, onClick=onClick) else Modifier
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         androidx.compose.foundation.layout.Box(
-            modifier.clip(shape).border(0.5.dp, border, shape).then(clickModifier)
+            modifier.graphicsLayer {
+                scaleX = 1f - .018f * pressure.value
+                scaleY = 1f - .035f * pressure.value
+            }.clip(shape).border(0.5.dp, border, shape).then(clickModifier)
         ) {
-            Box(Modifier.matchParentSize().refractedGlass().portalHaze(hazeState, tint = surface))
+            Box(Modifier.matchParentSize().refractedGlass(pressure=pressure).portalHaze(hazeState, tint = surface))
             Column(content = content)
         }
     }

@@ -182,7 +182,8 @@ fun PortalPasazeraTheme(
     val vision = com.portalpasazera.ui.LocalVision.current
     val accentPrimary = vision.accent(darkTheme) ?: (if (darkTheme) accent.swatch() else accent.onLight())
     val themedScheme = colorScheme.copy(
-        background = if (darkTheme && vision.style=="Obsidian" && designStyle == DesignStyle.LIQUID_GLASS) Color.Black else colorScheme.background,
+        surface = if (darkTheme && vision.black=="1") Color.Black else colorScheme.surface,
+        background = if (darkTheme && (vision.black=="1" || (vision.style=="Obsidian" && designStyle == DesignStyle.LIQUID_GLASS))) Color.Black else colorScheme.background,
         primary = accentPrimary,
         onPrimary = if (accentPrimary.luminance() > 0.179f) Color.Black else Color.White,
         primaryContainer = if (darkTheme) accentPrimary.copy(alpha = 0.20f).compositeOver(Color(0xFF13191E))

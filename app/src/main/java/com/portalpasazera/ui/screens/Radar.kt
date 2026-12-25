@@ -38,6 +38,7 @@ internal fun RailOptions(values: List<String>, current: String, reset: Boolean =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: Boolean = false) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = com.portalpasazera.ui.LocalVision.current.prefs
     var history by remember { mutableStateOf<List<Int?>>(emptyList()) }
     var rows by remember { mutableStateOf<List<MapSegment>?>(null) }
@@ -57,8 +58,9 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
             val hour = now.epochSecond / 3600
             prefs.edit().putString(radarSlot(hour), "$hour:" + rows.orEmpty().size).apply()
             history = radarHistory(hour) { prefs.getString(it, null) }
-            sampled = now.atZone(RailwayClock.zone).toLocalTime().toString().take(5)
             code = ""
+            try { sampleRadar(context,rows.orEmpty(),now) } catch (e: java.io.IOException) { /* Stats optional */ }
+            sampled = now.atZone(RailwayClock.zone).toLocalTime().toString().take(5)
         } catch(e: kotlinx.coroutines.CancellationException) { throw e }
         catch(e: Exception) { failed = true }
         finally { busy = false }
@@ -76,6 +78,7 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (failed) Text(stringResource(R.string.data_source_offline_message))
             }
+            item { ExplorerStats(sampled + busy) }
             val data = rows
             if (data != null) {
                 val counts = data.groupingBy { operatorCode(it.train.id) }.eachCount()
@@ -195,6 +198,9 @@ internal fun PlateArchive() {
     var rarity by remember { mutableStateOf("—") }
     var price by remember { mutableStateOf("") }
     var source by remember { mutableStateOf("") }
+    var photo by remember { mutableStateOf("") }
+    var year by remember { mutableStateOf("") }
+    var tier by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<String?>(null) }
     val levels = listOf("—","Common","Uncommon","Rare","Epic","Legendary","Historical")
     val labels = stringResource(R.string.v2_plate_tiers).split('|')
@@ -204,11 +210,18 @@ internal fun PlateArchive() {
     LaunchedEffect(editing) { if (editing != null) listState.scrollToItem(0) }
     var query by remember { mutableStateOf("") }
     fun reset() {
-        name = ""; price = ""; rarity = "—"; source = ""; editing = null
+        name = ""; price = ""; rarity = "—"; source = ""; photo=""; year=""; editing = null
     }
     fun save(items:Set<String>) {
+        fun names(records:Set<String>)=records.mapNotNull { record ->
+            runCatching { org.json.JSONArray(record).optString(4) }.getOrNull()?.takeIf {
+                it.startsWith("rail") && it.endsWith(".jpg") && '/' !in it
+            }
+        }.toSet()
+        val removed=names(entries)-names(items)
         entries = items
         prefs.edit().putStringSet("items",items).apply()
+        removed.forEach { java.io.File(context.filesDir,"pictures/"+it).delete() }
     }
     OutlinedButton({show=true},Modifier.fillMaxWidth().padding(horizontal=16.dp)) {
         Text(stringResource(R.string.plates)+" · "+entries.size)
@@ -216,14 +229,17 @@ internal fun PlateArchive() {
     if(show) AlertDialog(onDismissRequest={show=false},title={Text(stringResource(R.string.plates))},
         text={ LazyColumn(state = listState, verticalArrangement=Arrangement.spacedBy(8.dp)) {
             item {
+                HistoricalPlates()
                 Text(stringResource(R.string.plate_info))
                 OutlinedTextField(name,{name=it},singleLine=true,label={Text(stringResource(R.string.plate_name))})
                 RailOptions(labels, labels[levels.indexOf(rarity).coerceAtLeast(0)],false){rarity=levels[labels.indexOf(it)]}
                 OutlinedTextField(price,{if(it.matches(Regex("[0-9]{0,6}([.,][0-9]{0,2})?")))price=it},singleLine=true,label={Text(stringResource(R.string.v2_plate_price))})
                 OutlinedTextField(source,{source=it.take(600)},maxLines=3,label={Text(stringResource(R.string.v2_plate_source))})
+                OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},singleLine=true,label={Text(stringResource(R.string.ex_year))})
+                PhotoPicker(photo){photo=it}
                 Button({
                     val value=price.replace(',','.').toBigDecimalOrNull()
-                    val record=org.json.JSONArray().put(name.trim()).put(rarity).put(value?.toPlainString()?:"—").put(source.trim()).toString()
+                    val record=org.json.JSONArray().put(name.trim()).put(rarity).put(value?.toPlainString()?:"—").put(source.trim()).put(photo).put(year).toString()
                     save(entries.filterNot { it == editing }.toSet()+record)
                     reset()
                 },enabled=name.isNotBlank() && (price.isBlank() || price.replace(',','.').toDoubleOrNull()!=null)){
@@ -231,18 +247,22 @@ internal fun PlateArchive() {
                 }
                 if(editing!=null) TextButton({reset()}) { Text(stringResource(R.string.common_cancel)) }
                 OutlinedTextField(query,{query=it},singleLine=true,label={Text(stringResource(R.string.map_search))})
+                RailOptions(labels,tier){tier=it}
             }
-            items(entries.sorted().filter { it.contains(query,true) }) { raw ->
+            items(entries.sorted().filter { raw -> raw.contains(query,true) && (tier.isBlank() || runCatching { org.json.JSONArray(raw).optString(1)==levels.getOrNull(labels.indexOf(tier)) }.getOrDefault(false)) }) { raw ->
                 val row=remember(raw) { runCatching { org.json.JSONArray(raw) }.getOrNull() } ?: return@items
                 val idx=levels.indexOf(row.optString(1)).coerceAtLeast(0)
                 ListItem(headlineContent={Text(row.optString(0))},supportingContent={
                     Column {
+                        Photo(row.optString(4))
+                        if(row.optString(5).isNotBlank()) Text(row.optString(5))
                         Text(labels[idx]+if(row.optString(2)=="—") "" else " · "+row.optString(2)+" PLN")
                         if(row.optString(3).isNotBlank()) Text(row.optString(3))
                     }
                 },leadingContent={ Box(Modifier.size(10.dp).background(colors[idx],CircleShape)) },
                     modifier=Modifier.clickable {
                         editing=raw
+                        photo=row.optString(4); year=row.optString(5)
                         name=row.optString(0); rarity=levels[idx]
                         price=row.optString(2).takeUnless { it=="—" }.orEmpty()
                         source=row.optString(3)

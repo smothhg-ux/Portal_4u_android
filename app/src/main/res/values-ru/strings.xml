@@ -371,6 +371,31 @@
     <string name="vision_tools">Инструменты карты</string>
     <string name="vision_missing">Пробелы означают отсутствие замеров</string>
     <string name="patch_211">Проверка лёгкой и сильной вибрации при выборе, отклик на кнопках и время отправления по центру стеклянной карточки.</string>
+    <string name="ex_play">Пауза или продолжение</string>
+    <string name="ex_empty">Оставьте карту открытой для первой записи.</string>
+    <string name="ex_record">Локальные оценки · до 3 ч · пропуски опускаются</string>
+    <string name="ex_fast">Самый быстрый сегодня</string>
+    <string name="ex_late">Максимальная задержка за день</string>
+    <string name="ex_scope">Замеры радара на устройстве, не чаще раза в минуту. Скорость расчётная. Рейсы могут повторяться. Дни без данных отмечены тире.</string>
+    <string name="ex_week">7 дней · среднее число поездов за замер</string>
+    <string name="ex_samples">Замеров</string>
+    <string name="ex_rank">Без указанной задержки · % и число наблюдений</string>
+    <string name="ex_region">Наблюдения по воеводствам, оценка</string>
+    <string name="ex_photo">Выбрать фото</string>
+    <string name="ex_card">Поделиться картинкой</string>
+    <string name="ex_model">Моя заметка · состав / модель</string>
+    <string name="ex_error">Не удалось открыть или сохранить файл</string>
+    <string name="ex_wall">Живые обои</string>
+    <string name="ex_icon">Значок приложения</string>
+    <string name="ex_motion">Анимации</string>
+    <string name="ex_dark">Чистый чёрный в тёмной теме</string>
+    <string name="ex_lines">Номера линий · PLK (масштаб 10+, передаётся область карты)</string>
+    <string name="ex_news">Replay, статистика регионов, сводки за месяц, карточки для публикации и живые обои. Replay использует локальные оценки за последние 3 часа, пока была открыта карта.</string>
+    <string name="ex_replay">Replay</string>
+    <string name="ex_year">Год (необязательно)</string>
+    <string name="ex_stock">Состав</string>
+    <string name="ex_gallery">Архивные фото</string>
+    <string name="prism_edges">Блики на гранях</string>
 </resources>
 
 

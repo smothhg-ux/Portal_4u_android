@@ -3,6 +3,7 @@ package com.portalpasazera.ui.navigation
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -103,7 +104,7 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
     val vision = com.portalpasazera.ui.LocalVision.current
     val initial = androidx.compose.runtime.saveable.rememberSaveable { if(widgetBoard || widgetTripId != null) "board" else vision.start }
     val radarPick = remember { androidx.compose.runtime.mutableStateOf<com.portalpasazera.data.MapSegment?>(null) }
-    if(!widgetBoard && widgetTripId == null) com.portalpasazera.ui.WhatsNew()
+
     androidx.compose.runtime.LaunchedEffect(widgetTripId) {
         if (widgetTripId != null && viewModel.openWidgetTrip(widgetTripId)) {
             navController.navigate("train/${android.net.Uri.encode(widgetTripId)}")
@@ -132,10 +133,10 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
             startDestination = initial,
             modifier = Modifier.padding(if (overlay) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding)
                 .then(if (blurDock) Modifier.haze(dockSource) else Modifier),
-            enterTransition = { fadeIn(tween(220)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(220)) },
-            exitTransition = { fadeOut(tween(180)) },
-            popEnterTransition = { fadeIn(tween(220)) },
-            popExitTransition = { fadeOut(tween(180)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(220)) }
+            enterTransition = { if (!vision.animate) androidx.compose.animation.EnterTransition.None else fadeIn(tween(220)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(220)) },
+            exitTransition = { if (!vision.animate) androidx.compose.animation.ExitTransition.None else fadeOut(tween(180)) },
+            popEnterTransition = { if (!vision.animate) androidx.compose.animation.EnterTransition.None else fadeIn(tween(220)) },
+            popExitTransition = { if (!vision.animate) androidx.compose.animation.ExitTransition.None else fadeOut(tween(180)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(220)) }
         ) {
             composable(Dest.Board.route) {
                 BoardScreen(
@@ -212,6 +213,10 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
             }
         }
     }
+    if(!widgetBoard && widgetTripId==null) {
+        com.portalpasazera.ui.screens.ExplorerIntro()
+        com.portalpasazera.ui.WhatsNew()
+    }
 }
 
 /**
@@ -230,6 +235,14 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
         }
         return
     }
+    val vision = com.portalpasazera.ui.LocalVision.current
+    val tabs = visibleTabs(vision.central)
+    val active = tabs.indexOfFirst { it.route == currentDestination?.route }
+    val weights = tabs.map { tabWeight(it) }
+    val target = if (active<0) .5f else (weights.take(active).sum()+weights[active]/2)/weights.sum()
+    val center = animateFloatAsState(target,
+        if(vision.animate) androidx.compose.animation.core.spring(.82f,430f) else androidx.compose.animation.core.snap(),
+        label="Dock selection")
     val hazeState = source ?: LocalHazeState.current
     val shape = RoundedCornerShape(999.dp)
     val specular = if (dark) {
@@ -250,7 +263,20 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
                 .background((if (dark) Color(0xff101720) else Color.White).copy(alpha = .28f))
                 .border(0.5.dp, specular, shape))
             NavigationBar(
-                modifier = Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 10.dp),
+                modifier = Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 10.dp).drawBehind {
+                    if(active<0) return@drawBehind
+                    val distance = kotlin.math.abs(center.value-target)
+                    val w = minOf(size.width/5.5f, 50.dp.toPx()) + 16.dp.toPx()*(distance*3).coerceAtMost(1f)
+                    val h = 31.dp.toPx()
+                    val x = center.value*size.width
+                    val y = (size.height-h)/2 - 10.dp.toPx()
+                    val start = androidx.compose.ui.geometry.Offset(x-w/2,y)
+                    drawRoundRect(Brush.verticalGradient(listOf(scheme.primary.copy(.33f),scheme.primary.copy(.14f)),y,y+h),
+                        start, androidx.compose.ui.geometry.Size(w,h),androidx.compose.ui.geometry.CornerRadius(h/2))
+                    drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(.33f),Color.Transparent),y,y+h),
+                        start,androidx.compose.ui.geometry.Size(w,h),androidx.compose.ui.geometry.CornerRadius(h/2),
+                        style=androidx.compose.ui.graphics.drawscope.Stroke(.65.dp.toPx()))
+                },
                 containerColor = Color.Transparent,
                 contentColor = scheme.onSurfaceVariant,
                 tonalElevation = 0.dp,
@@ -261,18 +287,27 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
         }
     }
 }
+private fun visibleTabs(center:String) = listOf(Dest.Board, Dest.LiveMap,
+    if(center=="radar") Dest.Radar else Dest.Planner, Dest.Favorites, Dest.Settings)
+
+private fun tabWeight(tab:Dest) = when(tab) {
+    Dest.Settings -> 1.32f
+    Dest.Favorites -> 1.34f
+    else -> 1f
+}
+
 @Composable
 private fun RowScope.NavBarItems(navController: NavController, currentDestination: NavDestination?) {
     val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
     val center = com.portalpasazera.ui.LocalVision.current.central
-    listOf(Dest.Board, Dest.LiveMap, if(center=="radar") Dest.Radar else Dest.Planner, Dest.Favorites, Dest.Settings).forEach { tab ->
+    visibleTabs(center).forEach { tab ->
         val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
         val dark = PortalTheme.isDark
-        val iconScale by animateFloatAsState(if (selected) 1.08f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 520f), label = "tabScale")
+        val iconScale by animateFloatAsState(if (selected && com.portalpasazera.ui.LocalVision.current.animate) 1.08f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 520f), label = "tabScale")
         val activeColor = MaterialTheme.colorScheme.primary
         val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
         Column(
-            modifier = Modifier.weight(if (tab == Dest.Settings) 1.32f else if (tab == Dest.Favorites) 1.12f else 1f).height(64.dp).selectable(
+            modifier = Modifier.weight(tabWeight(tab)).height(64.dp).selectable(
                 selected = selected, role = Role.Tab, onClick = {
                 if (!selected) feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 navController.navigate(tab.route) {
@@ -289,7 +324,7 @@ private fun RowScope.NavBarItems(navController: NavController, currentDestinatio
         ) {
             Box(
                 Modifier.size(48.dp, 30.dp).background(
-                    if (selected) if (PortalTheme.isGlass) activeColor.copy(alpha = .22f) else activeColor else Color.Transparent,
+                    if (selected && !PortalTheme.isGlass) activeColor else Color.Transparent,
                     RoundedCornerShape(999.dp)
                 ),
                 contentAlignment = Alignment.Center

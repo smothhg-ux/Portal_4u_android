@@ -177,6 +177,7 @@ fun TrainDetailScreen(
             contentPadding = PaddingValues(bottom = com.portalpasazera.ui.components.Grid.listEnd)
         ) {
             item {
+                androidx.compose.foundation.layout.Column(Modifier.padding(horizontal=16.dp)) { TrainStudio(train) }
                 TrainHero(train = train, nameFirst = nameFirst, modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 8.dp))
             }
             item {

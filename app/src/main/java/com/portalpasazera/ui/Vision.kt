@@ -36,9 +36,14 @@ class Vision(context: Context) {
     var labels by option("labels","1")
     var heat by option("heat","0")
     var marker by option("marker","1")
+    var facets by option("facets","68")
     var blur by option("blur","22")
     var opacity by option("opacity","46")
     var intro by option("intro","")
+    var motion by option("motion","1")
+    var black by option("black","0")
+    var lines by option("lines","0")
+    val animate get() = motion=="1" && !eco
     val eco get() = power=="1"
     fun accent(dark:Boolean):Color? {
         if(!hex.matches(Regex("[0-9a-fA-F]{6}")))return null
@@ -71,21 +76,14 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
             Text("Rail Vision", style=MaterialTheme.typography.titleLarge)
             val classic = stringResource(R.string.settings_design_classic)
-            listOf("Crystal", "Aurora", "Obsidian", classic).chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { style ->
-                        FilterChip(
-                            selected = if (glass) style == v.style else style == classic,
-                            onClick = {
-                                touch()
-                                if (style != classic) v.style = style
-                                settings.setDesignStyle(if (style == classic) DesignStyle.CLASSIC else DesignStyle.LIQUID_GLASS)
-                            },
-                            label = { Text(style) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
+            PrismChooser(classic, if (glass) v.style else classic) { style ->
+                touch()
+                if (style != classic) v.style = style
+                settings.setDesignStyle(if (style == classic) DesignStyle.CLASSIC else DesignStyle.LIQUID_GLASS)
+            }
+            if (glass) {
+                Text(stringResource(R.string.prism_edges)+" · "+v.facets+"%",style=MaterialTheme.typography.labelLarge)
+                Slider(v.facets.toFloat(), { v.facets=it.toInt().toString() }, valueRange=0f..100f)
             }
             Text(stringResource(R.string.vision_haptic), style = MaterialTheme.typography.labelLarge)
             val levels = stringResource(R.string.vision_levels).split('|')
@@ -102,7 +100,11 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
                 }
             }
             TextButton({touch(); expanded=!expanded}){Text(stringResource(R.string.vision_controls)+if(expanded)"  −" else "  +")}
-            if(expanded){
+            androidx.compose.animation.AnimatedVisibility(visible=expanded,
+                enter=if(v.animate) androidx.compose.animation.expandVertically()+androidx.compose.animation.fadeIn() else androidx.compose.animation.EnterTransition.None,
+                exit=if(v.animate) androidx.compose.animation.shrinkVertically()+androidx.compose.animation.fadeOut() else androidx.compose.animation.ExitTransition.None) {
+                Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+                com.portalpasazera.ui.screens.ExplorerControls()
                 if(glass){
                     Text(stringResource(R.string.vision_blur)+" · "+v.blur+" dp")
                     Slider(v.blur.toFloat(),{v.blur=it.toInt().toString()},valueRange=6f..36f)
@@ -124,6 +126,7 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
                     Text(stringResource(R.string.vision_eco),Modifier.weight(1f))
                     Switch(v.eco,{touch(); v.power=if(it)"1" else "0"})
                 }
+                }
             }
         }
     }
@@ -132,12 +135,12 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
 @Composable
 fun WhatsNew(){
     val v=LocalVision.current
-    if(v.intro=="2.1.0")return
-    fun close(){v.intro="2.1.0"}
-    AlertDialog(onDismissRequest={close()},title={Text("Portal 4u  ·  2.1")},text={
+    if(v.intro=="2.2.0")return
+    fun close(){v.intro="2.2.0"}
+    AlertDialog(onDismissRequest={close()},title={Text("Portal 4u  ·  2.2")},text={
         Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Text(stringResource(R.string.vision_news),style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.vision_note))
+            Text("Rail Explorer",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.ex_news))
         }
     },confirmButton={TextButton({close()}){Text(stringResource(R.string.common_ok))}})
 }

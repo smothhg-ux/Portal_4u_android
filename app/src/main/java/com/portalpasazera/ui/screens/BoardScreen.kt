@@ -47,6 +47,8 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import com.portalpasazera.ui.boardEntrance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -397,8 +399,8 @@ fun BoardScreen(
                     }
                 }
             } else {
-                itemsIndexed(state.entries, key = { index, _ -> keys[index] }) { _, entry ->
-                    Box(Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 6.dp)) {
+                itemsIndexed(state.entries, key = { index, _ -> keys[index] }) { index, entry ->
+                    Box(Modifier.boardEntrance(index).padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 6.dp)) {
                         BoardRow(
                             entry = entry,
                             nameFirst = nameFirst,
@@ -499,10 +501,22 @@ private fun BoardHeader(
                 IconButton(onClick = onRefresh) {
                     Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.board_refresh_cd))
                 }
+                val motion = com.portalpasazera.ui.LocalVision.current.animate
+                val favoritePhase = androidx.compose.animation.core.animateFloatAsState(
+                    if (isFavorite) 1f else 0f,
+                    if (motion) androidx.compose.animation.core.spring(.5f,480f) else androidx.compose.animation.core.snap(),
+                    label="Favorite"
+                )
                 IconButton(onClick = onToggleFavorite) {
                     Icon(
                         if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                         contentDescription = stringResource(R.string.board_favorite_station_cd),
+                        modifier = Modifier.graphicsLayer {
+                            val p = favoritePhase.value
+                            rotationZ = p*72f
+                            scaleX = 1f + .21f*kotlin.math.sin(p*Math.PI).toFloat()
+                            scaleY = scaleX
+                        },
                         tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

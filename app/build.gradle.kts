@@ -5,8 +5,8 @@
 }
 
 // Bump both values for every release.
-val appVersionName = "2.1.1"
-val appVersionCode = 19
+val appVersionName = "2.2.0"
+val appVersionCode = 20
 
 // Schedule API configuration. Defaults to the free Transitous instance
 // (GTFS/MOTIS, no key required); override with -PscheduleApiBaseUrl=... /

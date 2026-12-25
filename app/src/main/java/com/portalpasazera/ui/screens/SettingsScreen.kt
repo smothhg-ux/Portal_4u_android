@@ -517,6 +517,7 @@ private data class ChangelogEntry(
 )
 
 private val changelog = listOf(
+    ChangelogEntry("2.2.0", R.string.vision_news, listOf(R.string.ex_news)),
     ChangelogEntry("2.1.1", R.string.vision_haptic, listOf(R.string.patch_211)),
     ChangelogEntry("2.1.0", R.string.vision_news, listOf(R.string.vision_note)),
     ChangelogEntry("2.0.0", R.string.radar_title, listOf(
