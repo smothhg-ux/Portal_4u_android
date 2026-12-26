@@ -396,6 +396,11 @@
     <string name="ex_stock">Состав</string>
     <string name="ex_gallery">Архивные фото</string>
     <string name="prism_edges">Блики на гранях</string>
+    <string name="pulse_quiet">Пауза уведомлений с 22:00 до 07:00</string>
+    <string name="pulse_compare">В среднем в движении · сегодня %1$s / вчера %2$s</string>
+    <string name="pulse_news">Rail Pulse · Новые палитры, скорости повтора, рейтинги радара и уведомления об отмене.</string>
+    <string name="pulse_updates">Последняя версия на GitHub</string>
+    <string name="pulse_report">Поделиться техническими данными</string>
 </resources>
 
 

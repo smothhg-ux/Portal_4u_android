@@ -98,6 +98,8 @@ internal fun BoxScope.Replay(map:MapLibreMap, close:()->Unit) {
     var index by remember { mutableIntStateOf(0) }
     var seconds by remember { mutableFloatStateOf(0f) }
     val motion=LocalVision.current.animate
+    var query by remember { mutableStateOf("") }
+    var rate by remember { mutableIntStateOf(10) }
     var playing by remember { mutableStateOf(motion) }
     var redraw by remember { mutableIntStateOf(0) }
     DisposableEffect(map) {
@@ -111,13 +113,13 @@ internal fun BoxScope.Replay(map:MapLibreMap, close:()->Unit) {
         if (file!=null) value = withContext(Dispatchers.IO) { readFrame(file) }
     }
     val eco = LocalVision.current.eco
-    LaunchedEffect(playing,frame,eco) {
+    LaunchedEffect(playing,frame,eco,rate) {
         if (!playing || frame==null) return@LaunchedEffect
         val last = files.orEmpty().lastIndex
         val span = minOf(60L,(files?.getOrNull(index+1)?.name?.toLongOrNull() ?: Long.MAX_VALUE)-frame!!.time)
         while (seconds < span) {
             delay(if(eco) 200 else 50)
-            seconds += if(eco) 2f else .5f
+            seconds = minOf(span.toFloat(),seconds + rate * (if(eco) .2f else .05f))
         }
         if(index<last) { index++; seconds=0f } else playing=false
     }
@@ -138,6 +140,7 @@ internal fun BoxScope.Replay(map:MapLibreMap, close:()->Unit) {
         val canvas = drawContext.canvas.nativeCanvas
         val labels = map.cameraPosition.zoom >= 10
         frame?.traces?.forEach { trace ->
+            if(query.isNotBlank() && !trace.number.contains(query.trim(),true)) return@forEach
             val pt = interpolate(trace.points,seconds) ?: return@forEach
             val p = projection.toScreenLocation(LatLng(pt.lat,pt.lon))
             if(p.x !in 0f..size.width || p.y !in 0f..size.height)return@forEach
@@ -162,13 +165,22 @@ internal fun BoxScope.Replay(map:MapLibreMap, close:()->Unit) {
                     if (!playing && seconds >= 60) { index=0;seconds=0f }
                     playing=!playing
                 }) { Icon(if(playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,stringResource(R.string.ex_play)) }
-                val time=frame?.let { Instant.ofEpochSecond(it.time+seconds.toLong()).atZone(RailwayClock.zone).toLocalTime().toString() }
-                Text("Replay  ·  "+(time ?: "—")+"  ×10",Modifier.weight(1f),color=Color(0xff56e6b4))
+                val time=frame?.let { Instant.ofEpochSecond(it.time+seconds.toLong()).atZone(RailwayClock.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm:ss")) }
+                Text("Replay  ·  "+(time ?: "—"),Modifier.weight(1f),color=Color(0xff56e6b4))
                 IconButton(close){Icon(Icons.Rounded.Close,stringResource(R.string.common_close))}
             }
             if(files==null) LinearProgressIndicator()
             else if(files.isNullOrEmpty()) Text(stringResource(R.string.ex_empty))
             else {
+                OutlinedTextField(query,{query=it.take(32)}, singleLine=true,
+                    modifier=Modifier.fillMaxWidth(),label={Text(stringResource(R.string.map_search))},
+                    colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,
+                        unfocusedLabelColor=Color.LightGray,focusedLabelColor=Color.White))
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    listOf(1,5,10,50,100).forEach { n ->
+                        TextButton({rate=n}) { Text("×"+n,color=if(rate==n) Color(0xff56e6b4) else Color.White) }
+                    }
+                }
                 val last=files.orEmpty().lastIndex
                 Slider(index+seconds/60f,{ x ->
                     playing=false

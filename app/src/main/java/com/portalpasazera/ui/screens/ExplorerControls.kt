@@ -52,7 +52,7 @@ internal fun ExplorerIntro() {
                 scaleY=scaleX
             })
             Text("Portal 4u",color=Color.White,fontWeight=FontWeight.Bold,fontSize=30.sp)
-            Text("RAIL EXPLORER",color=mint,letterSpacing=3.sp,fontSize=11.sp)
+            Text("RAIL PULSE   /   3.0",color=mint,letterSpacing=3.sp,fontSize=11.sp)
             Canvas(Modifier.padding(top=28.dp).size(174.dp,6.dp)) {
                 val p=FastOutSlowInEasing.transform((phase.value*1.25f).coerceAtMost(1f))
                 drawLine(mint.copy(alpha=.2f),androidx.compose.ui.geometry.Offset.Zero,androidx.compose.ui.geometry.Offset(size.width,0f),2.dp.toPx())

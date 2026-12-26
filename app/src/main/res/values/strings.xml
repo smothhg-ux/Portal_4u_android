@@ -390,6 +390,11 @@
     <string name="ex_stock">Rolling stock</string>
     <string name="ex_gallery">Archive photos</string>
     <string name="prism_edges">Crystal highlights</string>
+    <string name="pulse_quiet">Pause trip alerts from 22:00 to 07:00</string>
+    <string name="pulse_compare">Average active trains · today %1$s / yesterday %2$s</string>
+    <string name="pulse_news">Rail Pulse · New glass palettes, replay speeds, radar rankings and cancellation alerts.</string>
+    <string name="pulse_updates">Latest version on GitHub</string>
+    <string name="pulse_report">Share technical details</string>
 </resources>
 
 

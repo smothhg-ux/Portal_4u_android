@@ -44,6 +44,7 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
     var rows by remember { mutableStateOf<List<MapSegment>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
+    var topTen by remember { mutableStateOf(true) }
     var late by remember { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     var sampled by remember { mutableStateOf("") }
@@ -119,7 +120,10 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
                     (if(late) s.train.delayMinutes.takeIf { it > 0 } else sectionSpeedKmh(s.path,s.departure,s.arrival))?.let { s to it }
                 }.sortedByDescending { it.second }
                 if(ranking.isEmpty()) item { Text(stringResource(R.string.v2_empty)) }
-                items(ranking) { (s,n) ->
+                item {
+                    FilterChip(topTen,{topTen=!topTen},{Text("Top 10  ·  "+ranking.size)})
+                }
+                items(if(topTen) ranking.take(10) else ranking) { (s,n) ->
                     ListItem(headlineContent = { Text(s.train.number) },
                         leadingContent = { Box(Modifier.size(12.dp).background(Color(railInk(s.train.id).rgb),CircleShape)) },
                         supportingContent = { Text(s.train.origin.name + " → " + s.train.destination.name) },

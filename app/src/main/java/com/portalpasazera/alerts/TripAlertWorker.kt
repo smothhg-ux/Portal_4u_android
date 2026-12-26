@@ -34,6 +34,8 @@ import java.util.concurrent.TimeUnit
 class TripAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val context = applicationContext
+        if (context.getSharedPreferences("rail_vision",0).getString("quiet","0")=="1" &&
+            java.time.LocalTime.now().hour !in 7..21) return Result.success()
         val store = UserTrips(context)
         val trips = store.tracked.first()
         if (trips.isEmpty()) return Result.success()
@@ -60,11 +62,12 @@ class TripAlertWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     val remaining = Duration.between(ZonedDateTime.now(RailwayClock.zone), departure)
                     if (remaining.isNegative) null else remaining.toMinutes()
                 } else null
-                val events = TripAlertRules.events(trip.delay, train.delayMinutes, trip.platform, train.platform, minutesToDeparture)
+                val events = TripAlertRules.events(trip.delay, train.delayMinutes, trip.platform, train.platform, minutesToDeparture, train.status == com.portalpasazera.data.ServiceStatus.CANCELLED)
                 val delivered = trip.notified.toMutableSet()
                 for ((kind, event) in events) {
                     if (event in delivered) continue
                     val message = when (kind) {
+                        TripEventKind.CANCELLED -> localized.getString(R.string.status_cancelled)
                         TripEventKind.DELAY -> localized.getString(R.string.delay_plus_min, train.delayMinutes)
                         TripEventKind.PLATFORM -> localized.getString(R.string.alert_platform, train.platform)
                         TripEventKind.DEPARTURE -> localized.getString(R.string.alert_departure)

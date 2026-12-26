@@ -74,7 +74,7 @@ fun FavoritesScreen(
                 R.string.saved_title, R.string.saved_headline, R.string.saved_subtitle)
         }
 
-        item { PlateArchive() }
+
         if (home != null) item {
             HomeStationCard(
                 station = home,

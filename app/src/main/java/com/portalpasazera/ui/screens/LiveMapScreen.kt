@@ -234,10 +234,10 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         }
     }
     var tick by remember { mutableLongStateOf(Instant.now().epochSecond) }
-    LaunchedEffect(visible,replay) {
+    LaunchedEffect(visible,replay,vision.eco) {
         while (visible && !replay) {
             tick = Instant.now().epochSecond
-            kotlinx.coroutines.delay(1000)
+            kotlinx.coroutines.delay(if(vision.eco) 3000L else 1000L)
         }
     }
     val filtered = remember(segments, tracked, delayedOnly, trackedOnly, company, category) {
@@ -345,6 +345,16 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
     LaunchedEffect(routeId, following, if (following) selectedPoint else null) {
         val camera = map ?: return@LaunchedEffect
         val point = selectedPoint ?: return@LaunchedEffect
+        if (following && camera.cameraPosition.tilt > 5 && section != null) {
+            val ahead = section.estimate(Instant.ofEpochSecond(tick+4))
+            if (ahead != null && ahead != point) {
+                val heading = Math.toDegrees(atan2((ahead.lon-point.lon)*cos(Math.toRadians(point.lat)),ahead.lat-point.lat))
+                val target = org.maplibre.android.camera.CameraPosition.Builder(camera.cameraPosition)
+                    .target(LatLng(point.lat,point.lon)).bearing(heading).zoom(maxOf(13.0,camera.cameraPosition.zoom)).build()
+                camera.easeCamera(CameraUpdateFactory.newCameraPosition(target),850)
+                return@LaunchedEffect
+            }
+        }
         val pos = camera.projection.toScreenLocation(LatLng(point.lat, point.lon))
         val zoomTarget = maxOf(11.0, camera.cameraPosition.zoom)
         pos.y += mapView.height * .19f * Math.pow(2.0, camera.cameraPosition.zoom - zoomTarget).toFloat()

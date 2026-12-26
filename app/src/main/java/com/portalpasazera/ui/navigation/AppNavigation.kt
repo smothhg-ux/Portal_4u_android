@@ -40,6 +40,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -92,7 +94,7 @@ sealed class Dest(
     data object LiveMap : Dest("live-map", R.string.nav_live_map, Icons.Rounded.Map)
     data object Radar : Dest("radar", R.string.vision_radar, Icons.Rounded.Radar)
     data object Planner : Dest("planner", R.string.nav_planner, Icons.Rounded.Route)
-    data object Favorites : Dest("favorites", R.string.vision_collection, Icons.Rounded.Favorite)
+    data object Favorites : Dest("favorites", R.string.nav_saved, Icons.Rounded.Favorite)
     data object Settings : Dest("settings", R.string.nav_settings, Icons.Rounded.Settings)
 }
 
@@ -215,7 +217,7 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
     }
     if(!widgetBoard && widgetTripId==null) {
         com.portalpasazera.ui.screens.ExplorerIntro()
-        com.portalpasazera.ui.WhatsNew()
+
     }
 }
 
@@ -240,8 +242,10 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
     val active = tabs.indexOfFirst { it.route == currentDestination?.route }
     val weights = tabs.map { tabWeight(it) }
     val target = if (active<0) .5f else (weights.take(active).sum()+weights[active]/2)/weights.sum()
-    val center = animateFloatAsState(target,
-        if(vision.animate) androidx.compose.animation.core.spring(.82f,430f) else androidx.compose.animation.core.snap(),
+    val drag = remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+    val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val center = animateFloatAsState(drag.value ?: target,
+        if(vision.animate && drag.value==null) androidx.compose.animation.core.spring(.82f,430f) else androidx.compose.animation.core.snap(),
         label="Dock selection")
     val hazeState = source ?: LocalHazeState.current
     val shape = RoundedCornerShape(999.dp)
@@ -263,7 +267,30 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
                 .background((if (dark) Color(0xff101720) else Color.White).copy(alpha = .28f))
                 .border(0.5.dp, specular, shape))
             NavigationBar(
-                modifier = Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 10.dp).drawBehind {
+                modifier = Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 10.dp)
+                .pointerInput(tabs,active) {
+                    detectHorizontalDragGestures(
+                        onDragCancel={drag.value=null},
+                        onDragEnd={
+                            val fraction=drag.value
+                            drag.value=null
+                            if(fraction!=null) {
+                                val index=weights.indices.firstOrNull { weights.take(it+1).sum()>=fraction*weights.sum() } ?: tabs.lastIndex
+                                if(index!=active) {
+                                    feedback.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                    navController.navigate(tabs[index].route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {saveState=true}
+                                        launchSingleTop=true
+                                        restoreState=true
+                                    }
+                                }
+                            }
+                        }
+                    ) { change,_ ->
+                        change.consume()
+                        drag.value=(change.position.x/size.width.coerceAtLeast(1)).coerceIn(.08f,.92f)
+                    }
+                }.drawBehind {
                     if(active<0) return@drawBehind
                     val distance = kotlin.math.abs(center.value-target)
                     val w = minOf(size.width/5.5f, 50.dp.toPx()) + 16.dp.toPx()*(distance*3).coerceAtMost(1f)

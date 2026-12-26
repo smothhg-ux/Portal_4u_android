@@ -39,7 +39,7 @@ class Vision(context: Context) {
     var facets by option("facets","68")
     var blur by option("blur","22")
     var opacity by option("opacity","46")
-    var intro by option("intro","")
+    var quiet by option("quiet","0")
     var motion by option("motion","1")
     var black by option("black","0")
     var lines by option("lines","0")
@@ -85,6 +85,10 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
                 Text(stringResource(R.string.prism_edges)+" · "+v.facets+"%",style=MaterialTheme.typography.labelLarge)
                 Slider(v.facets.toFloat(), { v.facets=it.toInt().toString() }, valueRange=0f..100f)
             }
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text(stringResource(R.string.pulse_quiet),Modifier.weight(1f))
+                Switch(v.quiet=="1",{v.quiet=if(it)"1" else "0"})
+            }
             Text(stringResource(R.string.vision_haptic), style = MaterialTheme.typography.labelLarge)
             val levels = stringResource(R.string.vision_levels).split('|')
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -118,7 +122,7 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
                     })
                 Text(stringResource(R.string.vision_start))
                 val destinations=listOf("live-map","board","radar","favorites","planner")
-                val labels=listOf(R.string.nav_live_map,R.string.nav_board,R.string.vision_radar,R.string.vision_collection,R.string.nav_planner).map {stringResource(it)}
+                val labels=listOf(R.string.nav_live_map,R.string.nav_board,R.string.vision_radar,R.string.nav_saved,R.string.nav_planner).map {stringResource(it)}
                 RailOptions(labels,labels[destinations.indexOf(v.start).coerceAtLeast(0)],false){v.start=destinations[labels.indexOf(it)]}
                 Text(stringResource(R.string.vision_center))
                 RailOptions(listOf(labels[2],labels[4]),if(v.central=="radar")labels[2] else labels[4],false){v.central=if(it==labels[2])"radar" else "planner"}
@@ -130,17 +134,4 @@ fun VisionControls(settings:SettingsRepository, glass:Boolean){
             }
         }
     }
-}
-
-@Composable
-fun WhatsNew(){
-    val v=LocalVision.current
-    if(v.intro=="2.2.0")return
-    fun close(){v.intro="2.2.0"}
-    AlertDialog(onDismissRequest={close()},title={Text("Portal 4u  ·  2.2")},text={
-        Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Text("Rail Explorer",style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.ex_news))
-        }
-    },confirmButton={TextButton({close()}){Text(stringResource(R.string.common_ok))}})
 }

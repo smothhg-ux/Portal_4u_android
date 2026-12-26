@@ -383,7 +383,19 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(8.dp))
+                    TextButton({
+                        val report="Portal 4u "+versionInfo.first+" ("+versionInfo.second+")"+
+                            "\nAndroid API "+android.os.Build.VERSION.SDK_INT+" · "+android.os.Build.SUPPORTED_ABIS.firstOrNull()+
+                            "\nLocale "+context.resources.configuration.locales[0].language+
+                            "\nDisplay "+context.resources.configuration.screenWidthDp+" × "+context.resources.configuration.screenHeightDp+" dp"
+                        runCatching { context.startActivity(android.content.Intent.createChooser(
+                            android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(android.content.Intent.EXTRA_TEXT,report),null)) }
+                    }) { Text(stringResource(R.string.pulse_report)) }
+                    TextButton({
+                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/smothhg-ux/Portal_4u_android/releases/latest"))) }
+                    }) { Text(stringResource(R.string.pulse_updates)) }
                     Text(
                         stringResource(R.string.settings_version, versionInfo.first, versionInfo.second),
                         style = MaterialTheme.typography.labelSmall,
@@ -517,6 +529,7 @@ private data class ChangelogEntry(
 )
 
 private val changelog = listOf(
+    ChangelogEntry("3.0.0", R.string.vision_news, listOf(R.string.pulse_news)),
     ChangelogEntry("2.2.0", R.string.vision_news, listOf(R.string.ex_news)),
     ChangelogEntry("2.1.1", R.string.vision_haptic, listOf(R.string.patch_211)),
     ChangelogEntry("2.1.0", R.string.vision_news, listOf(R.string.vision_note)),

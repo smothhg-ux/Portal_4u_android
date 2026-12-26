@@ -396,6 +396,11 @@
     <string name="ex_stock">Tabor</string>
     <string name="ex_gallery">Zdjęcia archiwalne</string>
     <string name="prism_edges">Połysk krawędzi</string>
+    <string name="pulse_quiet">Wstrzymaj alerty od 22:00 do 07:00</string>
+    <string name="pulse_compare">Średnia liczba pociągów · dziś %1$s / wczoraj %2$s</string>
+    <string name="pulse_news">Rail Pulse · Nowe palety, prędkości odtwarzania, rankingi radaru i alerty o odwołaniu.</string>
+    <string name="pulse_updates">Najnowsza wersja na GitHub</string>
+    <string name="pulse_report">Udostępnij dane techniczne</string>
 </resources>
 
 

@@ -114,6 +114,10 @@ internal fun ExplorerStats(revision:String) {
                     val week=(6 downTo 0).map { today.minusDays(it.toLong()) }
                     val means=week.map { date -> days[date.toString()]?.let { it.optInt("total")/max(1,it.optInt("samples")) } }
                     val peak=max(1,means.filterNotNull().maxOrNull() ?: 1)
+                    val yesterday=days[today.minusDays(1).toString()]
+                    fun average(snapshot:JSONObject?) = snapshot?.takeIf { it.optInt("samples")>0 }
+                        ?.let { (it.optDouble("total")/it.optInt("samples")).roundToInt().toString() } ?: "—"
+                    Text(stringResource(R.string.pulse_compare,average(current),average(yesterday)))
                     Text(stringResource(R.string.ex_week))
                     Row(verticalAlignment=Alignment.Bottom) {
                         week.forEachIndexed { i,date ->
