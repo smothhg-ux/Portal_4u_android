@@ -8,6 +8,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RailRadarTest {
+    @Test fun radarPreservesPhoneSamplesAndFillsOnlyMatchingHours() {
+        val local = listOf(null, null, 0, null)
+        val remote = listOf(3599L to 1, 7205L to 3, 7200L to 2, 10800L to 8, 14400L to 9, 18000L to 10)
+        assertEquals(listOf(null, 3, 0, 9), com.portalpasazera.ui.fillRadarGaps(4, local, remote))
+        assertEquals(local, com.portalpasazera.ui.fillRadarGaps(4, local, emptyList()))
+    }
     private val t = Instant.parse("2026-12-24T23:59:00Z")
     private val legs = listOf(t to t.plusSeconds(180), t.plusSeconds(300) to t.plusSeconds(600))
 

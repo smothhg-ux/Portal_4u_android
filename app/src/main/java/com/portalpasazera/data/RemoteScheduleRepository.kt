@@ -55,13 +55,15 @@ class RemoteScheduleRepository(
     suspend fun fetchBoard(
         station: Station,
         type: BoardType,
-        date: LocalDate
-    ): BoardFetchResult = requestMutex.withLock { fetchBoardLocked(station, type, date) }
+        date: LocalDate,
+        fullDay: Boolean = false
+    ): BoardFetchResult = requestMutex.withLock { fetchBoardLocked(station, type, date, fullDay) }
 
     private suspend fun fetchBoardLocked(
         station: Station,
         type: BoardType,
-        date: LocalDate
+        date: LocalDate,
+        fullDay: Boolean
     ): BoardFetchResult = withContext(Dispatchers.IO) {
         if (!isConfigured) {
             return@withContext BoardFetchResult(DataSourceStatus.NO_SOURCE, emptyList())
@@ -74,7 +76,7 @@ class RemoteScheduleRepository(
             note("direction", type.name)
         }
         http.diagnostics = diagnostics
-        val request = ScheduleRequest(baseUrl = baseUrl, station = station, type = type, date = date)
+        val request = ScheduleRequest(baseUrl = baseUrl, station = station, type = type, date = date, fullDay = fullDay)
         http.reset()
         try {
             val entries = adapter.fetch(http, request)

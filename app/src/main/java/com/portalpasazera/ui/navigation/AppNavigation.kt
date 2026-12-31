@@ -135,10 +135,10 @@ fun PortalApp(viewModel: AppViewModel, settings: SettingsRepository, widgetTripI
             startDestination = initial,
             modifier = Modifier.padding(if (overlay) PaddingValues(top = innerPadding.calculateTopPadding()) else innerPadding)
                 .then(if (blurDock) Modifier.haze(dockSource) else Modifier),
-            enterTransition = { if (!vision.animate) androidx.compose.animation.EnterTransition.None else fadeIn(tween(220)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(220)) },
-            exitTransition = { if (!vision.animate) androidx.compose.animation.ExitTransition.None else fadeOut(tween(180)) },
-            popEnterTransition = { if (!vision.animate) androidx.compose.animation.EnterTransition.None else fadeIn(tween(220)) },
-            popExitTransition = { if (!vision.animate) androidx.compose.animation.ExitTransition.None else fadeOut(tween(180)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(220)) }
+            enterTransition = { if (!vision.animate) androidx.compose.animation.EnterTransition.None else fadeIn(tween(220)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(320, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) { it / 7 } },
+            exitTransition = { if (!vision.animate) androidx.compose.animation.ExitTransition.None else fadeOut(tween(200)) },
+            popEnterTransition = { if (!vision.animate) androidx.compose.animation.EnterTransition.None else fadeIn(tween(240)) },
+            popExitTransition = { if (!vision.animate) androidx.compose.animation.ExitTransition.None else fadeOut(tween(200)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(320, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) { it / 7 } }
         ) {
             composable(Dest.Board.route) {
                 BoardScreen(
@@ -245,7 +245,7 @@ private fun FloatingGlassDock(navController: NavController, currentDestination: 
     val drag = remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
     val feedback = androidx.compose.ui.platform.LocalHapticFeedback.current
     val center = animateFloatAsState(drag.value ?: target,
-        if(vision.animate && drag.value==null) androidx.compose.animation.core.spring(.82f,430f) else androidx.compose.animation.core.snap(),
+        if(vision.animate && drag.value==null) androidx.compose.animation.core.spring(.9f,310f) else androidx.compose.animation.core.snap(),
         label="Dock selection")
     val hazeState = source ?: LocalHazeState.current
     val shape = RoundedCornerShape(999.dp)
@@ -330,7 +330,7 @@ private fun RowScope.NavBarItems(navController: NavController, currentDestinatio
     visibleTabs(center).forEach { tab ->
         val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
         val dark = PortalTheme.isDark
-        val iconScale by animateFloatAsState(if (selected && com.portalpasazera.ui.LocalVision.current.animate) 1.08f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 520f), label = "tabScale")
+        val iconScale by animateFloatAsState(if (selected && com.portalpasazera.ui.LocalVision.current.animate) 1.08f else 1f, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 350f), label = "tabScale")
         val activeColor = MaterialTheme.colorScheme.primary
         val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
         Column(

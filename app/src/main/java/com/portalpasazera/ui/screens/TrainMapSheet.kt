@@ -73,7 +73,7 @@ fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, sections: List<c
     val animate = com.portalpasazera.ui.LocalVision.current.animate
     val entrance = remember(train.id) { androidx.compose.animation.core.Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(train.id) {
-        entrance.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio=.8f,stiffness=260f))
+        entrance.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio=.94f,stiffness=235f))
     }
     val states = remember(train, tick, sections, fullRoute) {
         if (fullRoute && sections.size + 1 == train.stops.size && train.status != ServiceStatus.CANCELLED)
@@ -89,12 +89,13 @@ fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, sections: List<c
     val windowHeight = context.resources.displayMetrics.heightPixels
     ModalBottomSheet(onDismissRequest = onDismiss, modifier=Modifier.graphicsLayer {
             transformOrigin=origin
-            scaleX=.63f+.37f*entrance.value
-            scaleY=.72f+.28f*entrance.value
+            scaleX=.94f+.06f*entrance.value
+            scaleY=.94f+.06f*entrance.value
             alpha=entrance.value.coerceIn(0f,1f)
         }, containerColor = Color(0xff141922),
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        scrimColor = Color.Black.copy(alpha = .06f), contentColor = Color.White, dragHandle = null) {
+        scrimColor = Color.Black.copy(alpha = .06f), contentColor = Color.White, dragHandle = null,
+        content = com.portalpasazera.ui.sheetLanguage {
         val sheetView = androidx.compose.ui.platform.LocalView.current
         DisposableEffect(sheetView) {
             val window = (sheetView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
@@ -242,7 +243,7 @@ fun TrainMapSheet(train: TrainService, tick: Long, speed: Int?, sections: List<c
                 }
             }
         }
-    }
+    })
 }
 
 @Composable

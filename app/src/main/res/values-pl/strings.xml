@@ -401,6 +401,9 @@
     <string name="pulse_news">Rail Pulse · Nowe palety, prędkości odtwarzania, rankingi radaru i alerty o odwołaniu.</string>
     <string name="pulse_updates">Najnowsza wersja na GitHub</string>
     <string name="pulse_report">Udostępnij dane techniczne</string>
+    <string name="radar_shared_day">24 h · jaśniejsze słupki to dane z serwera</string>
+    <string name="radar_release">Portal 4u · Rail Connect</string>
+    <string name="radar_news">Wspólna historia radaru, automatyczne śledzenie pociągów, płynniejsza mapa i poprawiony wybór daty.</string>
 </resources>
 
 

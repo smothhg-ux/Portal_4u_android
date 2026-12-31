@@ -224,7 +224,8 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     }
 
     fun setBoardDate(date: LocalDate) {
-        _board.update { it.copy(selectedDate = date, selectedCarrierIds = emptySet()) }
+        _board.update { it.copy(selectedDate = date, selectedCarrierIds = emptySet(), selectedCategories = emptySet(),
+            period = BoardPeriod.NOW, timeOfDay = TimeOfDay.ALL_DAY) }
         loadBoard()
     }
 
@@ -233,19 +234,23 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     }
 
     fun setBoardPeriod(period: BoardPeriod) {
-        _board.update { it.copy(period = period) }
-        rebuildEntries()
+        val previous = _board.value.period
+        _board.update { it.copy(period = period, timeOfDay = if (period == BoardPeriod.NOW) TimeOfDay.ALL_DAY else it.timeOfDay) }
+        if (_board.value.isToday && (previous == BoardPeriod.NOW) != (period == BoardPeriod.NOW)) loadBoard()
+        else rebuildEntries()
     }
 
     fun setTimeOfDay(timeOfDay: TimeOfDay) {
         _board.update { it.copy(timeOfDay = timeOfDay) }
-        rebuildEntries()
+        if (_board.value.isToday && timeOfDay != TimeOfDay.ALL_DAY && _board.value.period == BoardPeriod.NOW) {
+            setBoardPeriod(BoardPeriod.ALL)
+        } else rebuildEntries()
     }
 
     /** Empty-state shortcut: drop the period/time filters and show the whole day. */
     fun showFullDay() {
-        _board.update { it.copy(period = BoardPeriod.ALL, timeOfDay = TimeOfDay.ALL_DAY) }
-        rebuildEntries()
+        _board.update { it.copy(timeOfDay = TimeOfDay.ALL_DAY) }
+        setBoardPeriod(BoardPeriod.ALL)
     }
 
     fun setSortByActual(value: Boolean) {
@@ -297,8 +302,10 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
             rebuildEntries()
             return
         }
+        rawEntries = emptyList()
+        nextDayEntries = emptyList()
         boardJob = viewModelScope.launch {
-            _board.update { it.copy(isLoading = true, isRefreshing = false) }
+            _board.update { it.copy(entries = emptyList(), isLoading = true, isRefreshing = false) }
             fetchRemoteBoard(
                 station = state.selectedStation,
                 type = state.boardType,
@@ -308,7 +315,7 @@ class AppViewModel(application: Application, private val settings: SettingsRepos
     }
 
     private suspend fun fetchRemoteBoard(station: Station, type: BoardType, date: LocalDate) {
-        val result = remote.fetchBoard(station, type, date)
+        val result = remote.fetchBoard(station, type, date, fullDay = date != RailwayClock.today() || _board.value.period != BoardPeriod.NOW)
         if (BuildConfig.DEBUG && result.diagnostics.isNotBlank()) {
             Log.d("ScheduleApi", result.diagnostics)
         }

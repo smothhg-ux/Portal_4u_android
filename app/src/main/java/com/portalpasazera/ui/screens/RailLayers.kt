@@ -101,7 +101,8 @@ internal fun Style.installRailLayers() {
 // MapLibre can drop symbols during style placement. Draw in screen space above the texture,
 // sharing the same projection as hit testing and invalidating on camera motion.
 @androidx.compose.runtime.Composable
-internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selected: String?) {
+internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selected: String?,
+                          next: java.time.Instant, stepMs: Long, motion: Boolean) {
     val frame = remember(map) { mutableIntStateOf(0) }
     DisposableEffect(map) {
         val motion = MapLibreMap.OnCameraMoveListener { frame.intValue++ }
@@ -127,16 +128,14 @@ internal fun TrainOverlay(map: MapLibreMap, groups: List<List<Vehicle>>, selecte
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     } }
-    val fraction = remember { androidx.compose.animation.core.Animatable(0f) }
-    val targets = remember(groups) {
-        val next = java.time.Instant.now().plusSeconds(1)
-        groups.map { g -> if(g.size == 1) g.first().second.estimate(next) else null }
+    val fraction = remember(next, motion) { androidx.compose.animation.core.Animatable(0f) }
+    val targets = remember(groups, next, motion) {
+        groups.map { g -> if(motion && g.size == 1) g.first().second.estimate(next) else null }
     }
     val vision = com.portalpasazera.ui.LocalVision.current
     val heat = remember { android.graphics.RadialGradient(0f,0f,1f,0x68ff8032,0x00ff8032,android.graphics.Shader.TileMode.CLAMP) }
-    LaunchedEffect(groups, vision.animate) {
-        fraction.snapTo(0f)
-        if(vision.animate && groups.isNotEmpty()) fraction.animateTo(1f, androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing))
+    LaunchedEffect(fraction, groups.isEmpty()) {
+        if(motion && groups.isNotEmpty()) fraction.animateTo(1f, androidx.compose.animation.core.tween(stepMs.toInt(), easing = androidx.compose.animation.core.LinearEasing))
     }
     val area = remember { android.graphics.RectF() }
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clipToBounds()) {

@@ -50,7 +50,9 @@ import androidx.compose.material.icons.rounded.StarBorder
 import com.portalpasazera.ui.boardEntrance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CardDefaults
@@ -149,6 +151,9 @@ fun BoardScreen(
     // LazyColumn can build its intervals after the next emission. Capture one snapshot for both rows and keys.
     val state = viewModel.board.collectAsStateWithLifecycle().value
     val keys = remember(state.entries) { com.portalpasazera.ui.departureKeys(state.entries) }
+    val limitedCompanies by settings.visibleCompanies.collectAsStateWithLifecycle()
+    val companyLimit by settings.companyLimit.collectAsStateWithLifecycle()
+    val hasCompanyLimits = limitedCompanies.isNotEmpty() || companyLimit > 0
     val nameFirst by settings.nameFirst.collectAsStateWithLifecycle()
     val favoriteStationIds by viewModel.favoriteStationIds.collectAsStateWithLifecycle()
     val homeStationId by viewModel.homeStationId.collectAsStateWithLifecycle()
@@ -158,50 +163,21 @@ fun BoardScreen(
     var showDateDialog by remember { mutableStateOf(false) }
     var filtersOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var stopMapTrain by remember { mutableStateOf<TrainService?>(null) }
-    val locale = LocalConfiguration.current.locales[0]
-    val shortDateFormatter = remember(locale) { DateTimeFormatter.ofPattern("dd MMM", locale) }
 
     if (showDateDialog) {
-        AlertDialog(
+        val picker = rememberDatePickerState(initialSelectedDateMillis = state.selectedDate.toEpochDay() * 86400000L)
+        DatePickerDialog(
             onDismissRequest = { showDateDialog = false },
-            confirmButton = {},
-            title = { Text(stringResource(R.string.board_pick_date)) },
-            text = {
-                Column {
-                    listOf(-1L, 0L, 1L).forEach { offset ->
-                        val date = RailwayClock.today().plusDays(offset)
-                        val label = when (offset) {
-                            -1L -> stringResource(R.string.board_date_yesterday)
-                            0L -> stringResource(R.string.board_date_today)
-                            else -> stringResource(R.string.board_date_tomorrow)
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    viewModel.setBoardDate(date)
-                                    showDateDialog = false
-                                }
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(12.dp))
-                            Text(label, style = MaterialTheme.typography.bodyLarge)
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                date.format(shortDateFormatter),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+            confirmButton = {
+                TextButton(enabled = picker.selectedDateMillis != null, onClick = {
+                    picker.selectedDateMillis?.let { viewModel.setBoardDate(LocalDate.ofEpochDay(it / 86400000L)) }
+                    showDateDialog = false
+                }) { Text(stringResource(R.string.common_ok)) }
             },
             dismissButton = {
                 TextButton(onClick = { showDateDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             }
-        )
+        ) { DatePicker(state = picker, showModeToggle = true) }
     }
 
     PullToRefreshBox(
@@ -255,7 +231,7 @@ fun BoardScreen(
                         modifier = Modifier.weight(1f)
                     )
                     val scheme = MaterialTheme.colorScheme
-                    val filtered = state.selectedCarrierIds.isNotEmpty() || state.selectedCategories.isNotEmpty() ||
+                    val filtered = hasCompanyLimits || state.selectedCarrierIds.isNotEmpty() || state.selectedCategories.isNotEmpty() ||
                         state.period != BoardPeriod.NOW || state.timeOfDay != TimeOfDay.ALL_DAY || !state.sortByActual
                     IconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -268,16 +244,15 @@ fun BoardScreen(
                 }
             }
 
-            if (filtersOpen || !state.isToday) {
-                item {
-                    Spacer(Modifier.height(10.dp))
-                    BoardDateNav(
-                        date = state.selectedDate,
-                        onPrev = { viewModel.shiftBoardDate(-1) },
-                        onNext = { viewModel.shiftBoardDate(1) },
-                        onPick = { showDateDialog = true }
-                    )
-                }
+            item {
+                Spacer(Modifier.height(10.dp))
+                BoardDateNav(
+                    date = state.selectedDate,
+                    onPrev = { viewModel.shiftBoardDate(-1) },
+                    onNext = { viewModel.shiftBoardDate(1) },
+                    onPick = { showDateDialog = true },
+                    onToday = { viewModel.setBoardDate(RailwayClock.today()) }
+                )
             }
 
             if (filtersOpen) {
@@ -305,7 +280,14 @@ fun BoardScreen(
                         onToggleCarrier = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.toggleCarrier(it) },
                         selectedCategories = state.selectedCategories,
                         onToggleCategory = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); viewModel.toggleCategory(it) },
-                        onClearAll = viewModel::clearBoardFilters
+                        hasCompanyLimits = hasCompanyLimits,
+                        onClearAll = {
+                            if (hasCompanyLimits) {
+                                settings.setVisibleCompanies(emptySet())
+                                settings.setCompanyLimit(0)
+                            }
+                            viewModel.clearBoardFilters()
+                        }
                     )
                 }
             }
@@ -350,7 +332,9 @@ fun BoardScreen(
                 Spacer(Modifier.height(10.dp))
             }
 
-            if (state.entries.isEmpty()) {
+            if (state.isLoading && state.entries.isEmpty()) {
+                item { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            } else if (state.entries.isEmpty()) {
                 item {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         if (state.sourceStatus == DataSourceStatus.OFFLINE) {
@@ -659,6 +643,7 @@ private fun GlassControl(modifier: Modifier, content: @Composable () -> Unit) {
 
 @Composable
 private fun CombinedFilters(
+    hasCompanyLimits: Boolean,
     carriers: List<Carrier>,
     categories: List<TrainCategory>,
     selectedCarriers: Set<String>,
@@ -667,7 +652,7 @@ private fun CombinedFilters(
     onToggleCategory: (TrainCategory) -> Unit,
     onClearAll: () -> Unit
 ) {
-    val hasSelection = selectedCarriers.isNotEmpty() || selectedCategories.isNotEmpty()
+    val hasSelection = hasCompanyLimits || selectedCarriers.isNotEmpty() || selectedCategories.isNotEmpty()
     if (!hasSelection && carriers.isEmpty() && categories.isEmpty()) return
     LazyRow(
         contentPadding = PaddingValues(horizontal = com.portalpasazera.ui.components.Grid.edge),
@@ -1043,12 +1028,14 @@ private fun BoardDateNav(
     date: LocalDate,
     onPrev: () -> Unit,
     onNext: () -> Unit,
+    onToday: () -> Unit,
     onPick: () -> Unit
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { DateTimeFormatter.ofPattern("EEE, dd MMM", locale) }
     val today = RailwayClock.today()
-    val isRelative = date == today || date == today.minusDays(1) || date == today.plusDays(1)
+    val formatter = remember(locale, date.year, today.year) {
+        DateTimeFormatter.ofPattern(if (date.year == today.year) "dd MMM" else "dd MMM yyyy", locale)
+    }
     val label = when (date) {
         today -> stringResource(R.string.board_date_today)
         today.minusDays(1) -> stringResource(R.string.board_date_yesterday)
@@ -1065,28 +1052,32 @@ private fun BoardDateNav(
             Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = stringResource(R.string.board_prev_day_cd))
         }
         Surface(
+            modifier = Modifier.weight(1f),
             onClick = onPick,
             shape = RoundedCornerShape(999.dp),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                if (isRelative) {
+                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                if (date == today) {
                     Spacer(Modifier.width(6.dp))
                     Text(
                         date.format(formatter),
+                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
+        if (date != today) TextButton(onClick = onToday) { Text(stringResource(R.string.board_date_today)) }
         IconButton(onClick = onNext) {
             Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = stringResource(R.string.board_next_day_cd))
         }

@@ -1,4 +1,4 @@
-﻿package com.portalpasazera.data
+package com.portalpasazera.data
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.json.JSONArray
@@ -35,33 +35,40 @@ object GtfsAdapter : ScheduleAdapter {
     ): List<StationBoardEntry> {
         val base = request.baseUrl.trimEnd('/')
         val stopId = resolveStopId(http, base, request.station.name)
-        // Second precision only: MOTIS mis-parses fractional seconds and
-        // returns services from a completely different day.
-        val time = request.date
-            .atTime(if (request.date == RailwayClock.today()) RailwayClock.now() else LocalTime.NOON)
-            .atZone(RailwayClock.zone)
-            .toInstant()
-            .truncatedTo(ChronoUnit.SECONDS)
-            .toString()
-        http.diagnostics?.apply {
-            note("window.startTime", time)
-            note("window.n", PAGE_SIZE.toString())
-            note("window.tz", RailwayClock.zone.id)
-            note("stoptimes.params", "stopId=$stopId&n=$PAGE_SIZE&time=$time")
-        }
-        val url = "$base/api/v1/stoptimes".toHttpUrl()
-            .newBuilder()
-            .addQueryParameter("stopId", stopId)
-            .addQueryParameter("n", PAGE_SIZE.toString())
-            .addQueryParameter("arriveBy", (request.type == BoardType.ARRIVALS).toString())
-            .addQueryParameter("time", time)
-            .build()
-            .toString()
-        val body = http.get(url)
-        http.diagnostics?.note("stoptimes.rawBytes", body.length.toString())
-        val parsed = parseStoptimes(JSONObject(body), request, http.diagnostics)
-        http.diagnostics?.note("stoptimes.services", parsed.size.toString())
-        return parsed
+        val day = request.fullDay && request.type == BoardType.DEPARTURES
+        val now = Instant.now()
+        val start = boardStart(request.date, day, now)
+        val count = if (day) 300 else PAGE_SIZE
+        val entries = mutableListOf<StationBoardEntry>()
+        val seen = mutableSetOf<String>()
+        var cursor: String? = null
+        do {
+            val url = "$base/api/v1/stoptimes".toHttpUrl().newBuilder()
+                .addQueryParameter("stopId", stopId)
+                .addQueryParameter("n", count.toString())
+                .addQueryParameter("arriveBy", (request.type == BoardType.ARRIVALS).toString())
+                .apply {
+                    if (cursor == null) addQueryParameter("time", start.toString())
+                    else addQueryParameter("pageCursor", cursor)
+                }.build()
+            val root = JSONObject(http.get(url.toString()))
+            entries += parseStoptimes(root, request, http.diagnostics)
+            if (!day) break
+            val rows = root.optJSONArray("stopTimes") ?: break
+            val last = rows.optJSONObject(rows.length()-1)?.optJSONObject("place") ?: break
+            val lastDate = parseDateTime(last.optString("departure"))?.toLocalDate()
+            if (lastDate != null && lastDate > request.date) break
+            cursor = root.optString("nextPageCursor").takeIf { it.isNotBlank() && it != "null" }
+        } while (cursor != null && seen.add(cursor) && seen.size < 12)
+        http.diagnostics?.note("stoptimes.services", entries.size.toString())
+        return entries.distinctBy { it.train.id }.sortedBy { it.time }
+    }
+
+    internal fun boardStart(date: LocalDate, fullDay: Boolean, now: Instant): Instant {
+        val zone = RailwayClock.zone
+        return if (!fullDay && date == now.atZone(zone).toLocalDate())
+            now.truncatedTo(ChronoUnit.SECONDS)
+        else date.atStartOfDay(zone).toInstant()
     }
 
     private suspend fun resolveStopId(http: ScheduleHttpClient, base: String, name: String): String {
@@ -153,6 +160,8 @@ object GtfsAdapter : ScheduleAdapter {
         val number = numberFor(routeShort, category)
         val status = when {
             cancelled -> ServiceStatus.CANCELLED
+            isDeparture && actualDateTime.toInstant() < Instant.now() ->
+                if (delay > 0) ServiceStatus.DEPARTED_DELAYED else ServiceStatus.DEPARTED
             delay > 0 -> ServiceStatus.DELAYED
             else -> ServiceStatus.ON_TIME
         }

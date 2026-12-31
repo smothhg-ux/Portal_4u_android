@@ -395,6 +395,9 @@
     <string name="pulse_news">Rail Pulse · New glass palettes, replay speeds, radar rankings and cancellation alerts.</string>
     <string name="pulse_updates">Latest version on GitHub</string>
     <string name="pulse_report">Share technical details</string>
+    <string name="radar_shared_day">24 h · lighter bars show server samples</string>
+    <string name="radar_release">Portal 4u · Rail Connect</string>
+    <string name="radar_news">Shared radar history, automatic train following, smoother maps and improved departure dates.</string>
 </resources>
 
 

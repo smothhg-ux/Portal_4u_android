@@ -41,6 +41,8 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = com.portalpasazera.ui.LocalVision.current.prefs
     var history by remember { mutableStateOf<List<Int?>>(emptyList()) }
+    var shared by remember { mutableStateOf<List<Pair<Long, Int>>>(emptyList()) }
+    var historyHour by remember { mutableLongStateOf(0L) }
     var rows by remember { mutableStateOf<List<MapSegment>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf("") }
@@ -50,6 +52,14 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
     var sampled by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(revision) {
+        try { shared = MapTrips.historySamples() }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { /* Keep local observations and the last valid response. */ }
+    }
+    val chart = remember(historyHour, history, shared) {
+        com.portalpasazera.ui.fillRadarGaps(historyHour, history, shared)
+    }
+    LaunchedEffect(revision) {
         failed = false
         busy = true
         try {
@@ -57,6 +67,7 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
             val now = Instant.now()
             rows = all.filter { "_PLK_" in it.train.id && now >= it.departure && now < it.arrival }.distinctBy { it.train.id }
             val hour = now.epochSecond / 3600
+            historyHour = hour
             prefs.edit().putString(radarSlot(hour), "$hour:" + rows.orEmpty().size).apply()
             history = radarHistory(hour) { prefs.getString(it, null) }
             code = ""
@@ -90,14 +101,14 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
                     val avg = if (speeds.isEmpty()) "—" else "≈ " + speeds.average().roundToInt() + " km/h"
                     Text(stringResource(R.string.vision_delayed) + " " + filtered.count { it.train.delayMinutes > 0 } +
                         "    ·    " + stringResource(R.string.vision_avg) + " " + avg, style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.vision_day), Modifier.padding(top=14.dp), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(if (chart == history) R.string.vision_day else R.string.radar_shared_day), Modifier.padding(top=14.dp), style = MaterialTheme.typography.labelLarge)
                     val accent = MaterialTheme.colorScheme.primary
                     Canvas(Modifier.fillMaxWidth().padding(vertical=10.dp).height(62.dp)) {
-                        val peak = (history.filterNotNull().maxOrNull() ?: 1).coerceAtLeast(1)
+                        val peak = (chart.filterNotNull().maxOrNull() ?: 1).coerceAtLeast(1)
                         val step = size.width/24
-                        history.forEachIndexed { index, n ->
+                        chart.forEachIndexed { index, n ->
                             val x = step*(index+.5f)
-                            drawLine(if(n==null) accent.copy(alpha=.22f) else accent, Offset(x,size.height),
+                            drawLine(if(n==null) accent.copy(alpha=.22f) else if(history[index]==null) accent.copy(alpha=.55f) else accent, Offset(x,size.height),
                                 Offset(x,size.height - if(n==null) 1.dp.toPx() else maxOf(3.dp.toPx(),size.height*n/peak)),step*.65f)
                         }
                     }
@@ -132,7 +143,8 @@ internal fun RadarPanel(close: ()->Unit, pick: (MapSegment)->Unit, standalone: B
             }
         }
     }
-    if (standalone) content() else ModalBottomSheet(onDismissRequest = close) { content() }
+    if (standalone) content() else ModalBottomSheet(onDismissRequest = close,
+        content = com.portalpasazera.ui.sheetLanguage { content() })
 }
 
 @Composable

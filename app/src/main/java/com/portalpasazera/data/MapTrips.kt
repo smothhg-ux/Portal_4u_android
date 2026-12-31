@@ -39,13 +39,63 @@ data class MapSegment(
 }
 
 object MapTrips {
+    suspend fun historySamples(): List<Pair<Long, Int>> = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url("https://portal4u-api.smothhg.workers.dev/v1/history").build()
+        radarClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@use emptyList()
+            val rows = JSONArray(response.body?.string() ?: "[]")
+            (0 until rows.length()).mapNotNull { i ->
+                val row = rows.optJSONArray(i) ?: return@mapNotNull null
+                val time = row.optLong(0, -1)
+                val count = row.optInt(1, -1)
+                if (time > 0 && count >= 0) time to count else null
+            }
+        }
+    }
     private val client = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
 
-    suspend fun fetch(view: MapViewport): List<MapSegment> = fetchWindow(view, 1800)
+    private val radarClient = client.newBuilder().callTimeout(7, TimeUnit.SECONDS).build()
+
+    suspend fun fetch(view: MapViewport, overview: Boolean = view.zoom <= 8): List<MapSegment> {
+        if (overview && (view.north + view.south)/2 in 49.0..54.9 &&
+            (view.east + view.west)/2 in 14.1..24.15) {
+            portalSnapshot()?.let { return it }
+        }
+        return fetchWindow(view, 1800)
+    }
 
     // At zoom 6 MOTIS omits regional trains. Keep the national snapshot small in time instead.
     suspend fun radarSnapshot(): List<MapSegment> =
-        fetchWindow(MapViewport(49.0, 24.15, 54.9, 14.1, 8.0), 180)
+        portalSnapshot() ?: fetchWindow(MapViewport(49.0, 24.15, 54.9, 14.1, 8.0), 180)
+
+    private suspend fun portalSnapshot(): List<MapSegment>? = withContext(Dispatchers.IO) {
+        try {
+            val req = Request.Builder().url("https://portal4u-api.smothhg.workers.dev/v1/radar").build()
+            radarClient.newCall(req).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val root = org.json.JSONObject(response.body!!.string())
+                val now = Instant.now()
+                if (now.epochSecond - root.getLong("at") !in -30L..180L) return@use null
+                val rows = root.getJSONArray("trains")
+                val segments = JSONArray()
+                for (i in 0 until rows.length()) {
+                    val row = rows.getJSONObject(i)
+                    val trip = org.json.JSONObject().put("tripId", row.getString("id"))
+                        .put("displayName", row.optString("name").takeUnless { it == "null" })
+                        .put("routeShortName", row.optString("routeShortName").takeUnless { it == "null" })
+                    for (field in listOf("departure", "arrival")) {
+                        row.put(field, Instant.ofEpochSecond(row.getLong(field)).toString())
+                    }
+                    segments.put(row.put("trips", JSONArray().put(trip)))
+                }
+                parse(segments).filter { it.departure <= now && now < it.arrival }.ifEmpty { null }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null // The existing MOTIS path handles fallback and offline state.
+        }
+    }
 
     private suspend fun fetchWindow(view: MapViewport, seconds: Long): List<MapSegment> = withContext(Dispatchers.IO) {
         // MOTIS can misread subsecond query bounds and return a different service day.

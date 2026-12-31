@@ -28,7 +28,10 @@ class Vision(context: Context) {
         override fun setValue(thisRef:Any?,property:kotlin.reflect.KProperty<*>,v:String) { state.value=v; prefs.edit().putString(key,v).apply() }
     }
     var start by option("start","live-map")
-    var style by option("glass","Crystal")
+    private var savedStyle by option("glass","Crystal")
+    var style: String
+        get() = paletteFor(savedStyle).name
+        set(value) { savedStyle = value }
     var hex by option("hex","")
     var central by option("center","radar")
     var power by option("power","0")

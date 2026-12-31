@@ -80,10 +80,11 @@ fun StopMapSheet(train: TrainService, onDismiss: () -> Unit) {
             MaterialTheme.colorScheme.surface
         },
         contentColor = MaterialTheme.colorScheme.onSurface,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
-    ) {
-        StopMapContent(train = train, onClose = onDismiss)
-    }
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+        content = com.portalpasazera.ui.sheetLanguage {
+            StopMapContent(train = train, onClose = onDismiss)
+        }
+    )
 }
 
 @Composable

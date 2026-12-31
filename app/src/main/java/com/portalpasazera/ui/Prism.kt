@@ -23,25 +23,24 @@ internal data class Prism(val name: String, val a: Color, val b: Color, val c: C
 
 internal val prisms = listOf(
     Prism("Crystal", Color(0xff83c7f7), Color(0xff48ddc4), Color(0xffd8ebff)),
-    Prism("Aurora", Color(0xff40efb6), Color(0xff9061ff), Color(0xff51b6fa)),
     Prism("Obsidian", Color(0xffa4acbe), Color(0xff343849), Color(0xff050609)),
-    Prism("Black Diamond", Color(0xff9baac0), Color(0xff212c3e), Color(0xff06080b)),
-    Prism("Frozen", Color(0xff9fffff), Color(0xff459def), Color(0xffefffff)),
-    Prism("Nebula", Color(0xffcf87ff), Color(0xff4945df), Color(0xffff76cc)),
-    Prism("Cherry", Color(0xffff546c), Color(0xff9e184e), Color(0xffffb1b8)),
     Prism("Emerald", Color(0xff52ecad), Color(0xff006456), Color(0xffb1ffac)),
-    Prism("Titanium", Color(0xffccd4db), Color(0xff556172), Color(0xffd6a387)),
-    Prism("Golden Hour", Color(0xffffbe52), Color(0xffce472c), Color(0xffffdf9a)),
-    Prism("Holographic", Color(0xff70ffeb), Color(0xffd470ff), Color(0xffffff83)),
-    Prism("Glacier", Color(0xff52e8fc), Color(0xff367dff), Color(0xffbeecff)),
     Prism("Opal", Color(0xfff5a9cd), Color(0xff72dfdd), Color(0xffb896ff)),
-    Prism("Amethyst", Color(0xffb28cff), Color(0xff6a4de8), Color(0xffe45be6)),
-    Prism("Lagoon", Color(0xff28f3c6), Color(0xff06788b), Color(0xff7dff91)),
-    Prism("Sunset", Color(0xffff856d), Color(0xffe03e8c), Color(0xffffc654)),
     Prism("Citrine", Color(0xffffdc65), Color(0xffee832e), Color(0xfffff1cd))
 )
 
-internal fun Vision.prism() = prisms.find { it.name == style } ?: prisms.first()
+internal fun paletteFor(style: String): Prism {
+    val name = when (style) {
+        "Black Diamond", "Titanium" -> "Obsidian"
+        "Aurora", "Lagoon" -> "Emerald"
+        "Golden Hour", "Sunset" -> "Citrine"
+        "Amethyst", "Holographic", "Nebula", "Cherry" -> "Opal"
+        else -> style
+    }
+    return prisms.firstOrNull { it.name == name } ?: prisms.first()
+}
+
+internal fun Vision.prism() = paletteFor(style)
 
 @Composable
 internal fun animatedTint(target: Color): State<Color> = animateColorAsState(

@@ -216,10 +216,10 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
                 // The rail level keeps local trains while avoiding city-wide bus and tram traffic.
                 val railArea = area.copy(zoom = area.zoom.coerceAtMost(8.0))
                 segments = try {
-                    MapTrips.fetch(railArea)
+                    MapTrips.fetch(railArea, overview = area.zoom <= 8)
                 } catch (e: IllegalStateException) {
                     if (railArea.zoom < 7.0) throw e
-                    MapTrips.fetch(railArea.copy(zoom = 6.0))
+                    MapTrips.fetch(railArea.copy(zoom = 6.0), overview = false)
                 }
                 cache[area] = segments
                 if (cache.size > 8) cache.remove(cache.keys.first())
@@ -233,11 +233,13 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
             kotlinx.coroutines.delay(if (vision.eco) 120_000L else 60_000L)
         }
     }
-    var tick by remember { mutableLongStateOf(Instant.now().epochSecond) }
+    val stepMs = if (vision.eco) 3000L else 1000L
+    var sampleMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val tick = sampleMs / 1000L
     LaunchedEffect(visible,replay,vision.eco) {
         while (visible && !replay) {
-            tick = Instant.now().epochSecond
-            kotlinx.coroutines.delay(if(vision.eco) 3000L else 1000L)
+            sampleMs = System.currentTimeMillis()
+            kotlinx.coroutines.delay(stepMs)
         }
     }
     val filtered = remember(segments, tracked, delayedOnly, trackedOnly, company, category) {
@@ -248,8 +250,8 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
                 (!trackedOnly || tracked.any { it.id == part.train.id && it.date == part.train.serviceDate })
         }
     }
-    val active = remember(filtered, tick, selectedSegment, profile) {
-        val now = Instant.ofEpochSecond(tick)
+    val active = remember(filtered, sampleMs, selectedSegment, profile) {
+        val now = Instant.ofEpochMilli(sampleMs)
         (filtered + listOfNotNull(selectedSegment) + profile).groupBy { it.train.id }.values.mapNotNull { parts ->
             parts.firstNotNullOfOrNull { s -> s.estimate(now)?.let { it to s } }
                 ?: if (now >= parts.minOf { it.departure } && now <= parts.maxOf { it.arrival }) {
@@ -316,7 +318,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
         selectedSegment = active.find { it.second.train.id == train.id }?.second
         viewModel.selectMapTrain(train)
         sheetId = train.id
-        following = false
+        following = true
         viewModel.enrichMapTrain()
     }
     fun close() {
@@ -342,23 +344,31 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
     val speed = remember(section) {
         section?.let { sectionSpeedKmh(it.path, it.departure, it.arrival) }
     }
-    LaunchedEffect(routeId, following, if (following) selectedPoint else null) {
+    val motion = visible && !replay && vision.animate
+    val nextSample = Instant.ofEpochMilli(sampleMs + stepMs)
+    LaunchedEffect(routeId, following, motion, if (following) selectedPoint else null) {
+        if (!following || !visible || replay) return@LaunchedEffect
         val camera = map ?: return@LaunchedEffect
-        val point = selectedPoint ?: return@LaunchedEffect
-        if (following && camera.cameraPosition.tilt > 5 && section != null) {
+        val point = (if (motion) section?.estimate(nextSample) else null) ?: selectedPoint ?: return@LaunchedEffect
+        fun trackCamera(update: org.maplibre.android.camera.CameraUpdate, zooming: Boolean) {
+            if (!motion) camera.moveCamera(update)
+            else if (zooming) camera.easeCamera(update, 680)
+            else camera.easeCamera(update, stepMs.toInt(), false)
+        }
+        if (camera.cameraPosition.tilt > 5 && section != null) {
             val ahead = section.estimate(Instant.ofEpochSecond(tick+4))
             if (ahead != null && ahead != point) {
                 val heading = Math.toDegrees(atan2((ahead.lon-point.lon)*cos(Math.toRadians(point.lat)),ahead.lat-point.lat))
                 val target = org.maplibre.android.camera.CameraPosition.Builder(camera.cameraPosition)
                     .target(LatLng(point.lat,point.lon)).bearing(heading).zoom(maxOf(13.0,camera.cameraPosition.zoom)).build()
-                camera.easeCamera(CameraUpdateFactory.newCameraPosition(target),850)
+                trackCamera(CameraUpdateFactory.newCameraPosition(target), camera.cameraPosition.zoom < 13.0)
                 return@LaunchedEffect
             }
         }
         val pos = camera.projection.toScreenLocation(LatLng(point.lat, point.lon))
         val zoomTarget = maxOf(11.0, camera.cameraPosition.zoom)
         pos.y += mapView.height * .19f * Math.pow(2.0, camera.cameraPosition.zoom - zoomTarget).toFloat()
-        camera.animateCamera(CameraUpdateFactory.newLatLngZoom(camera.projection.fromScreenLocation(pos), zoomTarget), 340)
+        trackCamera(CameraUpdateFactory.newLatLngZoom(camera.projection.fromScreenLocation(pos), zoomTarget), camera.cameraPosition.zoom < 11.0)
     }
     val visibleGroups by rememberUpdatedState(if(replay) emptyList() else groups)
     val openCurrent by rememberUpdatedState<(TrainService) -> Unit>({ open(it) })
@@ -410,7 +420,7 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
             if (visible && vision.lines=="1" && area!=null && area.zoom>=10 && !following &&
                 area.south<55 && area.north>49 && area.west<24.3 && area.east>14) LineNumbers(it,area)
             if (visible && vision.animate && routeId!=null) RouteFlow(it,routePaths,railInk(routeId).rgb)
-            TrainOverlay(it, groups, routeId)
+            TrainOverlay(it, groups, routeId, nextSample, stepMs, motion)
         }
         MapGlass(if (backdrop != null && glass) mapHaze else null, Modifier.align(Alignment.TopEnd).padding(12.dp)) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
@@ -544,7 +554,8 @@ fun LiveMapScreen(viewModel: AppViewModel, fullMap: MutableState<Boolean>, radar
 @Composable
 private fun MapTrainChoices(trains: List<TrainService>, dismiss: () -> Unit, select: (TrainService) -> Unit) {
     val panel = Color(0xff151b22)
-    ModalBottomSheet(onDismissRequest = dismiss, containerColor = panel, contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = dismiss, containerColor = panel, contentColor = Color.White,
+        content = com.portalpasazera.ui.sheetLanguage {
         LazyColumn(
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -572,7 +583,7 @@ private fun MapTrainChoices(trains: List<TrainService>, dismiss: () -> Unit, sel
                 }
             }
         }
-    }
+    })
 }
 
 /** Samples the rendered map texture at the control position. Falls back to an opaque scrim. */

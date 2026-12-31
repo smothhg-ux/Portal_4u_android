@@ -15,7 +15,8 @@ data class ScheduleRequest(
     val baseUrl: String,
     val station: Station,
     val type: BoardType,
-    val date: LocalDate
+    val date: LocalDate,
+    val fullDay: Boolean = false
 )
 
 /**

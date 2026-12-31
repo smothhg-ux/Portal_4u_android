@@ -4,8 +4,6 @@ import com.portalpasazera.ui.components.PortalCard
 import androidx.compose.material.icons.rounded.Settings as HeadingIcon
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,29 +20,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Business
-import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.DirectionsRailway
-import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,9 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.portalpasazera.BuildConfig
 import com.portalpasazera.R
 import com.portalpasazera.data.AppLanguage
-import com.portalpasazera.data.CompanyInfo
-import com.portalpasazera.data.CompanyRules
-import com.portalpasazera.data.MockData
 import com.portalpasazera.data.DesignStyle
 import com.portalpasazera.data.SettingsRepository
 import com.portalpasazera.data.ThemeMode
@@ -83,14 +66,6 @@ fun SettingsScreen(
     val accent by settings.accent.collectAsStateWithLifecycle()
     val designStyle by settings.designStyle.collectAsStateWithLifecycle()
     val language by settings.language.collectAsStateWithLifecycle()
-    val nameFirst by settings.nameFirst.collectAsStateWithLifecycle()
-    val groupIntercity by settings.groupIntercity.collectAsStateWithLifecycle()
-    val splitIntercity by settings.splitIntercity.collectAsStateWithLifecycle()
-    val visibleCompanies by settings.visibleCompanies.collectAsStateWithLifecycle()
-    val companyLimit by settings.companyLimit.collectAsStateWithLifecycle()
-    val companies = remember(groupIntercity, splitIntercity) {
-        CompanyRules.knownCompanies(MockData.carriers, groupIntercity, splitIntercity)
-    }
     val glassNotice by settings.glassCrashNotice.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val touch = com.portalpasazera.ui.rememberTouch()
@@ -217,62 +192,6 @@ fun SettingsScreen(
                 }
             }
         }
-        item {
-            Spacer(Modifier.height(20.dp))
-            SettingsSectionLabel(stringResource(R.string.settings_trains_section))
-            PortalCard(subdued = true,
-                modifier = Modifier.padding(horizontal = com.portalpasazera.ui.components.Grid.edge),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                SettingsSwitchRow(
-                    icon = Icons.Rounded.SortByAlpha,
-                    title = stringResource(R.string.settings_name_first),
-                    subtitle = stringResource(R.string.settings_name_first_desc),
-                    checked = nameFirst,
-                    onCheckedChange = settings::setNameFirst
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SettingsSwitchRow(
-                    icon = Icons.Rounded.DirectionsRailway,
-                    title = stringResource(R.string.settings_group_intercity),
-                    subtitle = stringResource(R.string.settings_group_intercity_desc),
-                    checked = groupIntercity,
-                    onCheckedChange = settings::setGroupIntercity
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SettingsSwitchRow(
-                    icon = Icons.Rounded.Category,
-                    title = stringResource(R.string.settings_split_intercity),
-                    subtitle = stringResource(R.string.settings_split_intercity_desc),
-                    checked = splitIntercity,
-                    enabled = groupIntercity,
-                    onCheckedChange = settings::setSplitIntercity
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                CompanyLimitSelector(
-                    limit = companyLimit,
-                    onLimitChange = { touch(); settings.setCompanyLimit(it) }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                VisibleCompaniesSelector(
-                    companies = companies,
-                    visible = visibleCompanies,
-                    onToggle = { company ->
-                        touch()
-                        val all = companies.map { it.id }.toSet()
-                        val current = visibleCompanies.ifEmpty { all }
-                        val next = if (company.id in current) current - company.id else current + company.id
-                        settings.setVisibleCompanies(if (next == all) emptySet() else next)
-                    },
-                    onShowAll = { settings.setVisibleCompanies(emptySet()) },
-                    onReset = {
-                        settings.setCompanyLimit(0)
-                        settings.setVisibleCompanies(emptySet())
-                    }
-                )
-            }
-        }
-
         item {
             Spacer(Modifier.height(20.dp))
             SettingsSectionLabel(stringResource(R.string.settings_language))
@@ -529,6 +448,7 @@ private data class ChangelogEntry(
 )
 
 private val changelog = listOf(
+    ChangelogEntry("4.0.0", R.string.radar_release, listOf(R.string.radar_news)),
     ChangelogEntry("3.0.0", R.string.vision_news, listOf(R.string.pulse_news)),
     ChangelogEntry("2.2.0", R.string.vision_news, listOf(R.string.ex_news)),
     ChangelogEntry("2.1.1", R.string.vision_haptic, listOf(R.string.patch_211)),
@@ -572,130 +492,3 @@ private fun versionInfo(context: Context): Pair<String, Long> =
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         (info.versionName ?: "1.0.0") to PackageInfoCompat.getLongVersionCode(info)
     }.getOrDefault("1.0.0" to 0L)
-
-@Composable
-private fun SettingsSwitchRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    enabled: Boolean = true,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    val touch = com.portalpasazera.ui.rememberTouch()
-    val change: (Boolean) -> Unit = { touch(); onCheckedChange(it) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled) { change(!checked) }
-            .padding(horizontal = com.portalpasazera.ui.components.Grid.edge, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (enabled) {
-                if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-            },
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.5f)
-            )
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.5f)
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = if (enabled) change else null, enabled = enabled)
-    }
-}
-
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun CompanyLimitSelector(limit: Int, onLimitChange: (Int) -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.FilterList,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.settings_company_limit), style = MaterialTheme.typography.bodyLarge)
-        }
-        Spacer(Modifier.height(8.dp))
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            listOf(0, 3, 5, 10, 20).forEach { value ->
-                FilterChip(
-                    selected = limit == value,
-                    onClick = { onLimitChange(value) },
-                    label = {
-                        Text(
-                            if (value == 0) {
-                                stringResource(R.string.settings_company_limit_none)
-                            } else {
-                                value.toString()
-                            }
-                        )
-                    },
-                    shape = RoundedCornerShape(999.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun VisibleCompaniesSelector(
-    companies: List<CompanyInfo>,
-    visible: Set<String>,
-    onToggle: (CompanyInfo) -> Unit,
-    onShowAll: () -> Unit,
-    onReset: () -> Unit
-) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.Business,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                stringResource(R.string.settings_visible_companies),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f)
-            )
-            TextButton(onClick = onShowAll) { Text(stringResource(R.string.common_all)) }
-            TextButton(onClick = onReset) { Text(stringResource(R.string.settings_companies_reset)) }
-        }
-        companies.forEach { company ->
-            val checked = visible.isEmpty() || company.id in visible
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onToggle(company) }
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(checked = checked, onCheckedChange = { onToggle(company) })
-                Spacer(Modifier.width(4.dp))
-                Text(company.label, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-}
